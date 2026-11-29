@@ -124,22 +124,51 @@
     const item = items[index];
     let incoming;
     if (item.type === "video") {
-      video.src = item.src;
+      // Keep the stage empty until the next video has a decoded frame. This prevents
+      // the browser from briefly painting the previous frame while the new source loads.
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
       video.poster = item.poster || "";
       video.muted = !videoHasAudio;
+      video.src = item.src;
       video.hidden = false;
       image.hidden = true;
       incoming = video;
+      await new Promise((resolve) => {
+        if (video.readyState >= 2) return resolve();
+        const done = () => { video.removeEventListener("loadeddata", done); video.removeEventListener("error", done); resolve(); };
+        video.addEventListener("loadeddata", done, { once: true });
+        video.addEventListener("error", done, { once: true });
+        video.load();
+      });
+      if (token !== transitionToken) return;
       if (playing) {
         try { await video.play(); } catch (_) { playing = false; updateControls(); }
       }
       video.onended = () => { if (playing) showItem(index + 1); };
       video.onerror = () => { if (playing) showItem(index + 1); };
     } else {
+      // Preload and decode the incoming photo BEFORE changing the visible img's src.
+      // The old bitmap therefore cannot reappear during the browser's image swap.
+      const preload = new Image();
+      preload.src = item.src;
+      try {
+        if (typeof preload.decode === "function") await preload.decode();
+        else await new Promise((resolve) => {
+          if (preload.complete) return resolve();
+          preload.onload = resolve;
+          preload.onerror = resolve;
+        });
+      } catch (_) {
+        // Continue on decode errors; the image element's error state remains visible to the user.
+      }
+      if (token !== transitionToken) return;
       image.src = item.src;
       image.alt = item.alt || `Наш момент ${index + 1}`;
       image.style.objectPosition = item.position || "center";
       image.hidden = false;
+      video.hidden = true;
       incoming = image;
       if (playing) scheduleNext(Number(item.duration) > 0 ? Number(item.duration) : 4500);
     }
