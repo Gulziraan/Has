@@ -40,13 +40,13 @@ window.OUR_STORY_ITEMS = [
   },
   {
     type: "image",
-    file: "05.heic",
+    file: "05.jpg",
     duration: 4500,
     position: "center"
   },
   {
     type: "image",
-    file: "06.HEIC",
+    file: "06.jpg",
     duration: 4500,
     position: "center"
   },
@@ -124,12 +124,6 @@ window.OUR_STORY_ITEMS = [
   },
   {
     type: "image",
-    file: "18.JPG",
-    duration: 4500,
-    position: "center"
-  },
-  {
-    type: "image",
     file: "19.JPG",
     duration: 4500,
     position: "center"
@@ -178,7 +172,7 @@ window.OUR_STORY_ITEMS = [
   },
   {
     type: "image",
-    file: "27.HEIC",
+    file: "27.jpg",
     duration: 4500,
     position: "center"
   },
@@ -242,7 +236,7 @@ window.OUR_STORY_ITEMS = [
     type: "video",
     file: "3.MP4",
     position: "center"
-  },
+  }
 
   // Пример добавления видео:
   // ,
