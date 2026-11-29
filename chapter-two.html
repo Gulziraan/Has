@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="chapter-two.css?v=cta-contrast-20261128">
+  <link rel="stylesheet" href="chapter-two.css?v=our-little-story-20261129">
   <script>(function(){try{if(localStorage.getItem("hasan-chapter-two-unlocked")!=="yes")location.replace("index.html?chapter=locked");}catch(_){location.replace("index.html?chapter=locked");}})();</script>
 </head>
 <body data-page="chapter-two">
@@ -73,16 +73,40 @@
         <div class="personal-letter-end" aria-hidden="true">✦</div>
       </article>
 
-      <section class="memory-gallery" aria-labelledby="memoryGalleryTitle">
-        <div class="memory-gallery-heading">
-          <div>
-            <p class="eyebrow">НАШ АРХИВ / МОМЕНТЫ, К КОТОРЫМ ХОЧЕТСЯ ВОЗВРАЩАТЬСЯ</p>
-            <h2 id="memoryGalleryTitle">ОСОБЕННЫЕ МОМЕНТЫ,<br><em>КОТОРЫЕ Я ОЧЕНЬ ЛЮБЛЮ.</em></h2>
-          </div>
-          <p>Неидеальные, смешные, тёплые. Просто наши.</p><p class="gallery-bridge-copy">И напоследок — немного нас. Просто фотографии, к которым мне всегда приятно возвращаться.</p>
+      <section class="our-story-film" id="ourStoryFilm" aria-labelledby="ourStoryTitle">
+        <p class="our-story-bridge">А теперь просто немного нас…</p>
+        <div class="our-story-intro" id="ourStoryIntro">
+          <p class="eyebrow">THE WORTHY ARCHIVE · THE LAST CHAPTER</p>
+          <h2 id="ourStoryTitle">OUR LITTLE <em>STORY</em></h2>
+          <p class="our-story-subtitle">A collection of moments, feelings and memories.</p>
+          <button class="our-story-start" id="startOurStory" type="button">Смотреть наши моменты <span>↗</span></button>
+          <p class="our-story-hint" id="ourStoryHint">Небольшой фильм из наших фотографий и видео.</p>
         </div>
-        <div class="memory-gallery-grid" id="memoryGalleryGrid"></div>
-        <p class="memory-gallery-note">КАЖДЫЙ КАДР — ЧАСТЬ НАШЕЙ ИСТОРИИ <span>♥</span></p>
+        <div class="our-story-player" id="ourStoryPlayer" hidden>
+          <div class="our-story-stage" id="ourStoryStage">
+            <img class="our-story-image" id="ourStoryImage" alt="Наш момент" hidden>
+            <video class="our-story-video" id="ourStoryVideo" playsinline preload="metadata" muted hidden></video>
+            <div class="our-story-final" id="ourStoryFinal" hidden>
+              <p>И это только начало нашей истории.</p>
+              <span>Я очень счастлива, что всё это — с тобой.</span>
+              <button type="button" id="replayOurStory">Посмотреть ещё раз</button>
+            </div>
+            <p class="our-story-empty" id="ourStoryEmpty" hidden>Добавь фотографии и видео в папку <code>assets/memories</code>, затем обнови список материалов.</p>
+          </div>
+          <div class="our-story-controls">
+            <div class="our-story-progress"><span id="ourStoryProgress"></span></div>
+            <div class="our-story-control-row">
+              <button type="button" id="storyPrev" aria-label="Предыдущий кадр">←</button>
+              <button type="button" id="storyPlayPause" aria-label="Пауза">Ⅱ</button>
+              <button type="button" id="storyNext" aria-label="Следующий кадр">→</button>
+              <span class="our-story-counter" id="ourStoryCounter">0 / 0</span>
+              <button type="button" id="storyMute" aria-label="Выключить музыку">♫</button>
+              <input id="storyVolume" type="range" min="0" max="1" step="0.05" value="0.7" aria-label="Громкость музыки">
+              <button type="button" id="storyExit">Выйти</button>
+            </div>
+          </div>
+        </div>
+        <audio id="ourStoryMusic" src="assets/memories/music.mp3" preload="none" loop></audio>
       </section>
       <div class="letter-next-actions"><button class="text-link" id="openSensesFromLetter" type="button">ПЕРЕЙТИ К ПЯТИ ЧУВСТВАМ →</button></div>
     </section>
@@ -90,5 +114,5 @@
   <footer class="site-footer"><span>Х. / ГЛАВА II</span><span>ПРОДОЛЖЕНИЕ ИСТОРИИ</span></footer>
   <div class="modal" id="detailModal" aria-hidden="true"><div class="modal-backdrop" data-close></div><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" data-close aria-label="Закрыть">×</button><p class="eyebrow" id="modalKicker"></p><h3 id="modalTitle"></h3><div id="modalBody"></div></div></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="content.js"></script><script src="chapter-two-riddles.js"></script><script src="app.js"></script>
+  <script src="content.js"></script><script src="chapter-two-riddles.js"></script><script src="app.js"></script><script src="slideshow.js"></script>
 </body></html>

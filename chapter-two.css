@@ -9743,3 +9743,130 @@ html body #senses button.senses-begin span {
   color: #a9cfe0 !important;
   -webkit-text-fill-color: #a9cfe0 !important;
 }
+
+
+/* OUR LITTLE STORY — light cinematic ending */
+.our-story-film {
+  width: min(100% - 36px, 1180px);
+  margin: clamp(64px, 9vw, 120px) auto 0;
+  color: #403630;
+}
+.our-story-bridge {
+  margin: 0 0 28px;
+  text-align: center;
+  color: #641c20;
+  font: italic 500 clamp(22px, 3vw, 32px)/1.3 "Cormorant Garamond", Georgia, serif;
+}
+.our-story-intro {
+  min-height: min(68vh, 680px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: clamp(40px, 8vw, 100px) 20px;
+  background: transparent;
+}
+.our-story-intro .eyebrow {
+  color: #8d6d66;
+  font: 700 10px/1.5 Manrope, sans-serif;
+  letter-spacing: .18em;
+}
+.our-story-intro h2 {
+  margin: 20px 0 12px;
+  color: #641c20;
+  font: 500 clamp(48px, 9vw, 112px)/.95 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: -.035em;
+}
+.our-story-intro h2 em { color: #8fc7d8; font-weight: 500; }
+.our-story-subtitle {
+  margin: 0 0 32px;
+  color: #65534c;
+  font: 400 clamp(14px, 1.5vw, 18px)/1.6 Manrope, sans-serif;
+}
+.our-story-start, .our-story-final button {
+  border: 1px solid #641c20;
+  background: #641c20;
+  color: #fff9ef;
+  padding: 17px 24px;
+  min-height: 54px;
+  font: 700 11px/1.3 Manrope, sans-serif;
+  letter-spacing: .08em;
+  cursor: pointer;
+}
+.our-story-start span { color: #a9cfe0; margin-left: 14px; font-size: 17px; }
+.our-story-hint { margin-top: 18px; color: #927c72; font: 12px/1.6 Manrope, sans-serif; }
+.our-story-player { width: 100%; }
+.our-story-stage {
+  position: relative;
+  width: 100%;
+  height: min(76vh, 820px);
+  min-height: 380px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #f5efe3;
+}
+.our-story-image, .our-story-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  opacity: 0;
+  transition: opacity .7s ease;
+}
+.our-story-image.is-visible, .our-story-video.is-visible { opacity: 1; }
+.our-story-final {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(245,239,227,.88);
+}
+.our-story-final[hidden] { display: none; }
+.our-story-final p {
+  max-width: 780px;
+  margin: 0;
+  color: #641c20;
+  font: 500 clamp(34px, 6vw, 68px)/1.04 "Cormorant Garamond", Georgia, serif;
+}
+.our-story-final span { color: #403630; font: 400 15px/1.7 Manrope, sans-serif; }
+.our-story-final button { margin-top: 16px; }
+.our-story-empty {
+  max-width: 520px;
+  padding: 24px;
+  color: #641c20;
+  text-align: center;
+  font: 14px/1.7 Manrope, sans-serif;
+}
+.our-story-empty[hidden] { display: none; }
+.our-story-controls { padding: 14px 0 0; }
+.our-story-progress { width: 100%; height: 3px; background: rgba(100,28,32,.14); }
+.our-story-progress span { display: block; width: 0; height: 100%; background: #641c20; transition: width .25s ease; }
+.our-story-control-row { display: flex; align-items: center; gap: 10px; padding-top: 12px; }
+.our-story-control-row button {
+  min-width: 42px; min-height: 42px; border: 1px solid rgba(100,28,32,.2);
+  background: #fffaf2; color: #641c20; border-radius: 50%; cursor: pointer;
+}
+.our-story-counter { margin: 0 auto 0 4px; color: #7a655c; font: 11px Manrope, sans-serif; }
+.our-story-control-row input { width: 90px; accent-color: #641c20; }
+#storyExit { min-width: 62px; border-radius: 24px; padding: 0 12px; font: 10px Manrope, sans-serif; }
+@media (max-width: 700px) {
+  .our-story-film { width: calc(100% - 32px); margin-top: 56px; }
+  .our-story-intro { min-height: 54vh; padding: 48px 10px; }
+  .our-story-stage { height: 68svh; min-height: 390px; }
+  .our-story-control-row { gap: 6px; flex-wrap: wrap; }
+  .our-story-control-row button { min-width: 40px; min-height: 40px; }
+  .our-story-control-row input { width: 68px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .our-story-image, .our-story-video, .our-story-progress span { transition: none !important; }
+}
