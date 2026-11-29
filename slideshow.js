@@ -26,6 +26,29 @@
   let videoHasAudio = false;
   let musicAvailable = false;
   let transitionToken = 0;
+  const IMAGE_FADE_OUT_MS = 240;
+  const IMAGE_FADE_IN_MS = 560;
+  const IMAGE_TRANSITION_MS = IMAGE_FADE_OUT_MS + IMAGE_FADE_IN_MS;
+  const imagePreloads = new Map();
+
+  function preloadImage(src) {
+    if (imagePreloads.has(src)) return imagePreloads.get(src);
+    const promise = new Promise((resolve) => {
+      const preloaded = new Image();
+      const finish = async () => {
+        try {
+          if (typeof preloaded.decode === "function") await preloaded.decode();
+        } catch (_) {}
+        resolve(preloaded);
+      };
+      preloaded.onload = finish;
+      preloaded.onerror = () => resolve(preloaded);
+      preloaded.src = src;
+      if (preloaded.complete) finish();
+    });
+    imagePreloads.set(src, promise);
+    return promise;
+  }
 
   const supported = (item) => item && (item.type === "image" || item.type === "video") && item.src;
   const clearTimer = () => { if (timer) window.clearTimeout(timer); timer = null; };
@@ -85,6 +108,15 @@
     if (nextIndex < 0) nextIndex = items.length - 1;
 
     const token = ++transitionToken;
+    const item = items[nextIndex];
+
+    // Prepare the next photo while the current one is still visible. Never fade to
+    // the empty stage while the browser is downloading/decoding the next image.
+    if (item.type === "image") {
+      await preloadImage(item.src);
+      if (token !== transitionToken) return;
+    }
+
     const outgoing = !image.hidden && image.classList.contains("is-visible")
       ? image
       : (!video.hidden && video.classList.contains("is-visible") ? video : null);
@@ -99,9 +131,9 @@
       const fadeOut = outgoing.animate(
         [
           { opacity: 1, transform: "scale(1)", filter: "blur(0)" },
-          { opacity: 0, transform: "scale(1.012)", filter: "blur(1.5px)" }
+          { opacity: 0, transform: "scale(1.008)", filter: "blur(.5px)" }
         ],
-        { duration: 620, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }
+        { duration: IMAGE_FADE_OUT_MS, easing: "ease-in-out", fill: "forwards" }
       );
       try { await fadeOut.finished; } catch (_) {}
       if (token !== transitionToken) return;
@@ -121,7 +153,6 @@
     video.style.opacity = "0";
     stopCurrentVideo();
 
-    const item = items[index];
     let incoming;
     if (item.type === "video") {
       // Keep the stage empty until the next video has a decoded frame. This prevents
@@ -149,28 +180,18 @@
       video.onended = () => { if (playing) showItem(index + 1); };
       video.onerror = () => { if (playing) showItem(index + 1); };
     } else {
-      // Preload and decode the incoming photo BEFORE changing the visible img's src.
-      // The old bitmap therefore cannot reappear during the browser's image swap.
-      const preload = new Image();
-      preload.src = item.src;
-      try {
-        if (typeof preload.decode === "function") await preload.decode();
-        else await new Promise((resolve) => {
-          if (preload.complete) return resolve();
-          preload.onload = resolve;
-          preload.onerror = resolve;
-        });
-      } catch (_) {
-        // Continue on decode errors; the image element's error state remains visible to the user.
-      }
-      if (token !== transitionToken) return;
+      // The next photo is already decoded; swap it immediately after the short fade-out.
       image.src = item.src;
       image.alt = item.alt || `Наш момент ${index + 1}`;
       image.style.objectPosition = item.position || "center";
       image.hidden = false;
       video.hidden = true;
       incoming = image;
-      if (playing) scheduleNext(Number(item.duration) > 0 ? Number(item.duration) : 4500);
+      // `duration` is the complete slide slot, including the transition to the next photo.
+      // Start the next transition early so fade-out + fade-in fit inside this duration.
+      if (playing) scheduleNext(Math.max(0, (Number(item.duration) > 0 ? Number(item.duration) : 4500) - IMAGE_TRANSITION_MS));
+      const nextItem = items[(nextIndex + 1) % items.length];
+      if (nextItem?.type === "image") preloadImage(`assets/memories/${nextItem.file}`);
     }
 
     // Start from a guaranteed transparent state, then fade in exactly once.
@@ -187,7 +208,7 @@
           { opacity: 1, transform: "scale(1)", filter: "blur(0)" }
         ],
         {
-          duration: item.type === "video" ? 850 : 1250,
+          duration: item.type === "video" ? 500 : IMAGE_FADE_IN_MS,
           easing: "cubic-bezier(.22, .61, .36, 1)",
           fill: "forwards"
         }
@@ -252,7 +273,7 @@
     playing = !playing;
     if (playing) {
       if (items[index]?.type === "video") video.play().catch(() => { playing = false; updateControls(); });
-      else scheduleNext(Number(items[index]?.duration) > 0 ? Number(items[index].duration) : 4500);
+      else scheduleNext(Math.max(0, (Number(items[index]?.duration) > 0 ? Number(items[index].duration) : 4500) - IMAGE_TRANSITION_MS));
       if (musicAvailable && music.paused) music.play().catch(() => {});
     } else {
       clearTimer();
