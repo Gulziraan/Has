@@ -140,15 +140,14 @@
     updateControls();
   }
 
-  async function loadManifest() {
-    try {
-      const response = await fetch(`memories-manifest.json?v=${Date.now()}`, { cache: "no-store" });
-      if (!response.ok) throw new Error("manifest missing");
-      const data = await response.json();
-      items = Array.isArray(data.items) ? data.items.filter(supported) : [];
-    } catch (_) {
-      items = [];
-    }
+  function loadPlaylist() {
+    const playlist = Array.isArray(window.OUR_STORY_ITEMS) ? window.OUR_STORY_ITEMS : [];
+    items = playlist
+      .filter((entry) => entry && (entry.type === "image" || entry.type === "video") && entry.file)
+      .map((entry) => ({
+        ...entry,
+        src: `assets/memories/${entry.file}`
+      }));
     updateControls();
   }
 
@@ -187,5 +186,5 @@
   music.addEventListener("error", () => { musicAvailable = false; });
   music.addEventListener("canplay", () => { musicAvailable = true; });
 
-  loadManifest();
+  loadPlaylist();
 })();
