@@ -89,24 +89,36 @@
       ? image
       : (!video.hidden && video.classList.contains("is-visible") ? video : null);
 
-    // Let the current frame dissolve before replacing its source.
+    // Cancel any previous Web Animations and take control away from the CSS opacity transition.
+    [image, video].forEach((el) => {
+      if (typeof el.getAnimations === "function") el.getAnimations().forEach((animation) => animation.cancel());
+      el.style.transition = "none";
+    });
+
     if (outgoing && !prefersReducedMotion && typeof outgoing.animate === "function") {
       const fadeOut = outgoing.animate(
         [
           { opacity: 1, transform: "scale(1)", filter: "blur(0)" },
-          { opacity: 0, transform: "scale(1.012)", filter: "blur(2px)" }
+          { opacity: 0, transform: "scale(1.012)", filter: "blur(1.5px)" }
         ],
-        { duration: 520, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }
+        { duration: 620, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }
       );
       try { await fadeOut.finished; } catch (_) {}
+      if (token !== transitionToken) return;
+      outgoing.style.opacity = "0";
+      outgoing.style.transform = "scale(1)";
+      outgoing.style.filter = "none";
+      fadeOut.cancel();
     }
-    if (token !== transitionToken) return;
 
+    if (token !== transitionToken) return;
     index = nextIndex;
     finalCard.hidden = true;
     empty.hidden = true;
     image.classList.remove("is-visible");
     video.classList.remove("is-visible");
+    image.style.opacity = "0";
+    video.style.opacity = "0";
     stopCurrentVideo();
 
     const item = items[index];
@@ -117,7 +129,6 @@
       video.muted = !videoHasAudio;
       video.hidden = false;
       image.hidden = true;
-      video.classList.add("is-visible");
       incoming = video;
       if (playing) {
         try { await video.play(); } catch (_) { playing = false; updateControls(); }
@@ -129,27 +140,40 @@
       image.alt = item.alt || `Наш момент ${index + 1}`;
       image.style.objectPosition = item.position || "center";
       image.hidden = false;
-      image.classList.add("is-visible");
       incoming = image;
       if (playing) scheduleNext(Number(item.duration) > 0 ? Number(item.duration) : 4500);
     }
 
-    // A gentle fade-in with a barely perceptible zoom gives photos a film-like entrance.
-    if (!prefersReducedMotion && incoming && typeof incoming.animate === "function") {
+    // Start from a guaranteed transparent state, then fade in exactly once.
+    incoming.style.opacity = "0";
+    incoming.style.transform = "scale(1.025)";
+    incoming.style.filter = "blur(1.5px)";
+    incoming.classList.add("is-visible");
+    void incoming.offsetWidth;
+
+    if (!prefersReducedMotion && typeof incoming.animate === "function") {
       const fadeIn = incoming.animate(
         [
-          { opacity: 0, transform: "scale(1.025)", filter: "blur(2px)" },
+          { opacity: 0, transform: "scale(1.025)", filter: "blur(1.5px)" },
           { opacity: 1, transform: "scale(1)", filter: "blur(0)" }
         ],
         {
-          duration: item.type === "video" ? 780 : 1150,
+          duration: item.type === "video" ? 850 : 1250,
           easing: "cubic-bezier(.22, .61, .36, 1)",
-          fill: "both"
+          fill: "forwards"
         }
       );
-      fadeIn.onfinish = () => {
-        if (token === transitionToken) fadeIn.cancel();
-      };
+      try { await fadeIn.finished; } catch (_) {}
+      if (token === transitionToken) {
+        incoming.style.opacity = "1";
+        incoming.style.transform = "scale(1)";
+        incoming.style.filter = "none";
+        fadeIn.cancel();
+      }
+    } else {
+      incoming.style.opacity = "1";
+      incoming.style.transform = "scale(1)";
+      incoming.style.filter = "none";
     }
     updateControls();
   }
