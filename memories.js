@@ -21,11 +21,6 @@ window.OUR_STORY_ITEMS = [
     position: "center"
   },
   {
-    type: "video",
-    file: "1.MOV",
-    position: "center"
-  },
-  {
     type: "image",
     file: "IMG_5792.jpeg",
     duration: 4500,
@@ -47,17 +42,6 @@ window.OUR_STORY_ITEMS = [
     type: "image",
     file: "05.heic",
     duration: 4500,
-    position: "center"
-  },
-  {
-    type: "video",
-    file: "03.MOV",
-    position: "center"
-  },
-  ,
-  {
-    type: "video",
-    file: "3.MOV",
     position: "center"
   },
   {
@@ -200,12 +184,6 @@ window.OUR_STORY_ITEMS = [
   },
   {
     type: "image",
-    file: "17.JPG",
-    duration: 4500,
-    position: "center"
-  },
-  {
-    type: "image",
     file: "28.jpg",
     duration: 4500,
     position: "center"
@@ -242,6 +220,11 @@ window.OUR_STORY_ITEMS = [
   },
   {
     type: "video",
+    file: "1.MOV",
+    position: "center"
+  },
+  {
+    type: "video",
     file: "4.MOV",
     position: "center"
   },
@@ -249,7 +232,17 @@ window.OUR_STORY_ITEMS = [
     type: "video",
     file: "5.MOV",
     position: "center"
-  }
+  },
+  {
+    type: "video",
+    file: "03.MOV",
+    position: "center"
+  },
+  {
+    type: "video",
+    file: "3.MP4",
+    position: "center"
+  },
 
   // Пример добавления видео:
   // ,
