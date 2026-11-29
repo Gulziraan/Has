@@ -25,6 +25,7 @@
   let timer = null;
   let videoHasAudio = false;
   let musicAvailable = false;
+  let transitionToken = 0;
 
   const supported = (item) => item && (item.type === "image" || item.type === "video") && item.src;
   const clearTimer = () => { if (timer) window.clearTimeout(timer); timer = null; };
@@ -82,6 +83,25 @@
     }
     if (nextIndex >= items.length) { showFinal(); return; }
     if (nextIndex < 0) nextIndex = items.length - 1;
+
+    const token = ++transitionToken;
+    const outgoing = !image.hidden && image.classList.contains("is-visible")
+      ? image
+      : (!video.hidden && video.classList.contains("is-visible") ? video : null);
+
+    // Let the current frame dissolve before replacing its source.
+    if (outgoing && !prefersReducedMotion && typeof outgoing.animate === "function") {
+      const fadeOut = outgoing.animate(
+        [
+          { opacity: 1, transform: "scale(1)", filter: "blur(0)" },
+          { opacity: 0, transform: "scale(1.012)", filter: "blur(2px)" }
+        ],
+        { duration: 520, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }
+      );
+      try { await fadeOut.finished; } catch (_) {}
+    }
+    if (token !== transitionToken) return;
+
     index = nextIndex;
     finalCard.hidden = true;
     empty.hidden = true;
@@ -90,30 +110,48 @@
     stopCurrentVideo();
 
     const item = items[index];
-    const transitionDelay = prefersReducedMotion ? 0 : 220;
-    window.setTimeout(async () => {
-      if (item.type === "video") {
-        video.src = item.src;
-        video.poster = item.poster || "";
-        video.muted = !videoHasAudio;
-        video.hidden = false;
-        image.hidden = true;
-        video.classList.add("is-visible");
-        if (playing) {
-          try { await video.play(); } catch (_) { playing = false; updateControls(); }
-        }
-        video.onended = () => { if (playing) showItem(index + 1); };
-        video.onerror = () => { if (playing) showItem(index + 1); };
-      } else {
-        image.src = item.src;
-        image.alt = item.alt || `Наш момент ${index + 1}`;
-        image.style.objectPosition = item.position || "center";
-        image.hidden = false;
-        image.classList.add("is-visible");
-        if (playing) scheduleNext(Number(item.duration) > 0 ? Number(item.duration) : 4500);
+    let incoming;
+    if (item.type === "video") {
+      video.src = item.src;
+      video.poster = item.poster || "";
+      video.muted = !videoHasAudio;
+      video.hidden = false;
+      image.hidden = true;
+      video.classList.add("is-visible");
+      incoming = video;
+      if (playing) {
+        try { await video.play(); } catch (_) { playing = false; updateControls(); }
       }
-      updateControls();
-    }, transitionDelay);
+      video.onended = () => { if (playing) showItem(index + 1); };
+      video.onerror = () => { if (playing) showItem(index + 1); };
+    } else {
+      image.src = item.src;
+      image.alt = item.alt || `Наш момент ${index + 1}`;
+      image.style.objectPosition = item.position || "center";
+      image.hidden = false;
+      image.classList.add("is-visible");
+      incoming = image;
+      if (playing) scheduleNext(Number(item.duration) > 0 ? Number(item.duration) : 4500);
+    }
+
+    // A gentle fade-in with a barely perceptible zoom gives photos a film-like entrance.
+    if (!prefersReducedMotion && incoming && typeof incoming.animate === "function") {
+      const fadeIn = incoming.animate(
+        [
+          { opacity: 0, transform: "scale(1.025)", filter: "blur(2px)" },
+          { opacity: 1, transform: "scale(1)", filter: "blur(0)" }
+        ],
+        {
+          duration: item.type === "video" ? 780 : 1150,
+          easing: "cubic-bezier(.22, .61, .36, 1)",
+          fill: "both"
+        }
+      );
+      fadeIn.onfinish = () => {
+        if (token === transitionToken) fadeIn.cancel();
+      };
+    }
+    updateControls();
   }
 
   async function startFilm() {
@@ -173,6 +211,7 @@
   $("storyNext").addEventListener("click", () => { playing = true; showItem(index + 1); });
   $("storyPrev").addEventListener("click", () => { playing = true; showItem(index - 1); });
   $("storyExit").addEventListener("click", () => {
+    transitionToken += 1;
     clearTimer(); playing = false; video.pause(); music.pause();
     player.hidden = true; intro.hidden = false; finalCard.hidden = true;
     updateControls();
