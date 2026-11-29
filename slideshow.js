@@ -30,6 +30,37 @@
   const IMAGE_FADE_IN_MS = 560;
   const IMAGE_TRANSITION_MS = IMAGE_FADE_OUT_MS + IMAGE_FADE_IN_MS;
   const imagePreloads = new Map();
+  const videoPreloads = new Map();
+
+  // Load and decode the next video in a detached element while the current
+  // slide is still visible. This avoids fading to the empty stage and then
+  // waiting for the next video to fetch its first frame.
+  function preloadVideo(src) {
+    if (videoPreloads.has(src)) return videoPreloads.get(src);
+    const promise = new Promise((resolve) => {
+      const preloaded = document.createElement("video");
+      let settled = false;
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        preloaded.removeEventListener("loadeddata", onReady);
+        preloaded.removeEventListener("error", onError);
+        resolve(ok);
+      };
+      const onReady = () => finish(true);
+      const onError = () => finish(false);
+      preloaded.preload = "auto";
+      preloaded.muted = true;
+      preloaded.playsInline = true;
+      preloaded.addEventListener("loadeddata", onReady, { once: true });
+      preloaded.addEventListener("error", onError, { once: true });
+      preloaded.src = src;
+      preloaded.load();
+      if (preloaded.readyState >= 2) finish(true);
+    });
+    videoPreloads.set(src, promise);
+    return promise;
+  }
 
   function preloadImage(src) {
     if (imagePreloads.has(src)) return imagePreloads.get(src);
@@ -110,12 +141,12 @@
     const token = ++transitionToken;
     const item = items[nextIndex];
 
-    // Prepare the next photo while the current one is still visible. Never fade to
-    // the empty stage while the browser is downloading/decoding the next image.
-    if (item.type === "image") {
-      await preloadImage(item.src);
-      if (token !== transitionToken) return;
-    }
+    // Prepare the next asset while the current slide is still visible.
+    // In particular, a video must have its first frame ready before we hide
+    // the outgoing slide; otherwise the viewer sees a blank stage.
+    if (item.type === "image") await preloadImage(item.src);
+    else await preloadVideo(item.src);
+    if (token !== transitionToken) return;
 
     const outgoing = !image.hidden && image.classList.contains("is-visible")
       ? image
@@ -163,6 +194,7 @@
       video.poster = item.poster || "";
       video.muted = !videoHasAudio;
       video.src = item.src;
+      video.preload = "auto";
       video.hidden = false;
       image.hidden = true;
       incoming = video;
@@ -191,7 +223,8 @@
       // Start the next transition early so fade-out + fade-in fit inside this duration.
       if (playing) scheduleNext(Math.max(0, (Number(item.duration) > 0 ? Number(item.duration) : 4500) - IMAGE_TRANSITION_MS));
       const nextItem = items[(nextIndex + 1) % items.length];
-      if (nextItem?.type === "image") preloadImage(`assets/memories/${nextItem.file}`);
+      if (nextItem?.type === "image") preloadImage(nextItem.src);
+      else if (nextItem?.type === "video") preloadVideo(nextItem.src);
     }
 
     // Start from a guaranteed transparent state, then fade in exactly once.
