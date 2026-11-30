@@ -12,6 +12,8 @@
   let fadeTimer = null;
   let targetVolume = 0.42;
   let muted = false;
+  let restoreTime = null;
+  let restoreAttempted = false;
 
   function readState() {
     try { return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "null"); }
@@ -37,21 +39,19 @@
   function fadeTo(value, duration = FADE_MS, pauseAtEnd = false) {
     if (fadeTimer) window.clearInterval(fadeTimer);
     const from = audio.volume;
-    return new Promise((resolve) => {
-    const steps = Math.max(1, Math.round(duration / 50));
-    let step = 0;
-    fadeTimer = window.setInterval(() => {
-      step += 1;
-      audio.volume = Math.max(0, Math.min(1, from + (value - from) * (step / steps)));
-      if (step >= steps) {
-        window.clearInterval(fadeTimer);
-        fadeTimer = null;
-        if (pauseAtEnd) audio.pause();
-        render();
-        saveState();
-        resolve();
-      }
-    }, 50);
+    return new Promise(resolve => {
+      const steps = Math.max(1, Math.round(duration / 50));
+      let step = 0;
+      fadeTimer = window.setInterval(() => {
+        step += 1;
+        audio.volume = Math.max(0, Math.min(1, from + (value - from) * (step / steps)));
+        if (step >= steps) {
+          window.clearInterval(fadeTimer);
+          fadeTimer = null;
+          if (pauseAtEnd) audio.pause();
+          render(); saveState(); resolve();
+        }
+      }, 50);
     });
   }
   async function start() {
@@ -60,17 +60,12 @@
     try {
       await audio.play();
       fadeTo(muted ? 0 : targetVolume, 1500);
-    } catch (_) {
-      // Playback can be blocked by browser policy; the persistent control remains available.
-    }
-    render();
-    saveState();
+    } catch (_) { /* Browser may require a fresh user gesture. */ }
+    render(); saveState();
   }
   function pause() {
     if (fadeTimer) window.clearInterval(fadeTimer);
-    audio.pause();
-    render();
-    saveState();
+    audio.pause(); render(); saveState();
   }
   async function duckForFilm() {
     if (!audio.paused) await fadeTo(0, 1300, true);
@@ -82,7 +77,22 @@
     if (!filmWasActive || !started) return;
     audio.volume = 0;
     try { await audio.play(); fadeTo(muted ? 0 : targetVolume, 1000); } catch (_) {}
-    render();
+    render(); saveState();
+  }
+  async function restorePlayback() {
+    if (restoreAttempted || !started) return;
+    restoreAttempted = true;
+    if (restoreTime !== null && Number.isFinite(restoreTime) && audio.readyState >= 1) {
+      try { audio.currentTime = restoreTime; } catch (_) {}
+    }
+    try {
+      await audio.play();
+      audio.volume = muted ? 0 : targetVolume;
+    } catch (_) {
+      // Keep the saved position and retry on the first user interaction on this page.
+      restoreAttempted = false;
+    }
+    render(); saveState();
   }
 
   toggle.addEventListener("click", async () => {
@@ -100,6 +110,13 @@
   });
   audio.addEventListener("play", render);
   audio.addEventListener("pause", render);
+  audio.addEventListener("timeupdate", saveState);
+  audio.addEventListener("loadedmetadata", () => {
+    if (restoreTime !== null && Number.isFinite(restoreTime)) {
+      try { audio.currentTime = restoreTime; } catch (_) {}
+    }
+    restorePlayback();
+  }, { once: true });
   audio.addEventListener("volumechange", () => { if (!audio.muted && audio.volume > 0) targetVolume = audio.volume; });
   window.addEventListener("pagehide", saveState);
   window.addEventListener("beforeunload", saveState);
@@ -111,12 +128,17 @@
     started = true;
     targetVolume = Number.isFinite(saved.volume) ? Math.max(0, Math.min(1, saved.volume)) : targetVolume;
     muted = Boolean(saved.muted);
+    restoreTime = Number.isFinite(saved.currentTime) ? Math.max(0, saved.currentTime) : 0;
     audio.muted = muted;
-    try { if (saved.currentTime > 0) audio.currentTime = saved.currentTime; } catch (_) {}
-    // Navigation to chapter two follows an explicit user action in chapter one.
-    audio.play().then(() => { audio.volume = muted ? 0 : targetVolume; render(); }).catch(() => render());
+    audio.addEventListener("canplay", restorePlayback, { once: true });
+    // Set the position only after metadata is available; setting currentTime earlier
+    // on a newly loaded document is ignored by some Safari versions.
+    if (audio.readyState >= 1) restorePlayback();
+    // If autoplay is denied, the first deliberate gesture retries at the saved time.
+    const retry = () => { if (started && audio.paused) restorePlayback(); };
+    document.addEventListener("pointerdown", retry, { once: true, passive: true });
+    document.addEventListener("keydown", retry, { once: true });
   }
   render();
-
   window.SiteMusic = { start, pause, duckForFilm, resumeAfterFilm };
 })();

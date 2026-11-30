@@ -26,9 +26,9 @@
   let videoHasAudio = false;
   let musicAvailable = false;
   let transitionToken = 0;
-  const IMAGE_FADE_OUT_MS = 240;
-  const IMAGE_FADE_IN_MS = 560;
-  const IMAGE_TRANSITION_MS = IMAGE_FADE_OUT_MS + IMAGE_FADE_IN_MS;
+  const IMAGE_FADE_OUT_MS = 0;
+  const IMAGE_FADE_IN_MS = 900;
+  const IMAGE_TRANSITION_MS = IMAGE_FADE_IN_MS;
   const imagePreloads = new Map();
   const videoPreloads = new Map();
 
@@ -152,27 +152,37 @@
       ? image
       : (!video.hidden && video.classList.contains("is-visible") ? video : null);
 
-    // Cancel any previous Web Animations and take control away from the CSS opacity transition.
+    // Keep the outgoing frame visible as a temporary overlay until the next
+    // asset is actually ready. Then crossfade both layers together (no blank gap).
+    const stage = player.querySelector(".our-story-stage");
+    let outgoingLayer = null;
+    if (outgoing) {
+      try {
+        if (outgoing === video && video.videoWidth && video.videoHeight) {
+          const canvas = document.createElement("canvas");
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+          outgoingLayer = document.createElement("img");
+          outgoingLayer.src = canvas.toDataURL("image/jpeg", 0.92);
+        } else if (outgoing === image && image.complete && image.naturalWidth) {
+          outgoingLayer = image.cloneNode(false);
+          outgoingLayer.src = image.currentSrc || image.src;
+        }
+      } catch (_) { outgoingLayer = null; }
+      if (outgoingLayer) {
+        outgoingLayer.className = "our-story-transition-layer";
+        outgoingLayer.alt = "";
+        outgoingLayer.setAttribute("aria-hidden", "true");
+        outgoingLayer.style.objectPosition = outgoing.style.objectPosition || "center";
+        stage.appendChild(outgoingLayer);
+      }
+    }
+
     [image, video].forEach((el) => {
       if (typeof el.getAnimations === "function") el.getAnimations().forEach((animation) => animation.cancel());
       el.style.transition = "none";
     });
-
-    if (outgoing && !prefersReducedMotion && typeof outgoing.animate === "function") {
-      const fadeOut = outgoing.animate(
-        [
-          { opacity: 1, transform: "scale(1)", filter: "blur(0)" },
-          { opacity: 0, transform: "scale(1.008)", filter: "blur(.5px)" }
-        ],
-        { duration: IMAGE_FADE_OUT_MS, easing: "ease-in-out", fill: "forwards" }
-      );
-      try { await fadeOut.finished; } catch (_) {}
-      if (token !== transitionToken) return;
-      outgoing.style.opacity = "0";
-      outgoing.style.transform = "scale(1)";
-      outgoing.style.filter = "none";
-      fadeOut.cancel();
-    }
 
     if (token !== transitionToken) return;
     index = nextIndex;
@@ -227,37 +237,37 @@
       else if (nextItem?.type === "video") preloadVideo(nextItem.src);
     }
 
-    // Start from a guaranteed transparent state, then fade in exactly once.
+    // Crossfade: the old frame stays on top while the new frame fades in.
     incoming.style.opacity = "0";
-    incoming.style.transform = "scale(1.025)";
-    incoming.style.filter = "blur(1.5px)";
+    incoming.style.transform = "scale(1.012)";
+    incoming.style.filter = "none";
     incoming.classList.add("is-visible");
     void incoming.offsetWidth;
 
-    if (!prefersReducedMotion && typeof incoming.animate === "function") {
-      const fadeIn = incoming.animate(
-        [
-          { opacity: 0, transform: "scale(1.025)", filter: "blur(1.5px)" },
-          { opacity: 1, transform: "scale(1)", filter: "blur(0)" }
-        ],
-        {
-          duration: item.type === "video" ? 500 : IMAGE_FADE_IN_MS,
-          easing: "cubic-bezier(.22, .61, .36, 1)",
-          fill: "forwards"
-        }
-      );
-      try { await fadeIn.finished; } catch (_) {}
-      if (token === transitionToken) {
-        incoming.style.opacity = "1";
-        incoming.style.transform = "scale(1)";
-        incoming.style.filter = "none";
-        fadeIn.cancel();
-      }
-    } else {
+    const fadeDuration = prefersReducedMotion ? 1 : 900;
+    const animations = [];
+    if (typeof incoming.animate === "function") {
+      animations.push(incoming.animate(
+        [{ opacity: 0, transform: "scale(1.012)" }, { opacity: 1, transform: "scale(1)" }],
+        { duration: fadeDuration, easing: "cubic-bezier(.22, .61, .36, 1)", fill: "forwards" }
+      ));
+    } else incoming.style.opacity = "1";
+
+    if (outgoingLayer) {
+      if (typeof outgoingLayer.animate === "function") {
+        animations.push(outgoingLayer.animate(
+          [{ opacity: 1 }, { opacity: 0 }],
+          { duration: fadeDuration, easing: "cubic-bezier(.22, .61, .36, 1)", fill: "forwards" }
+        ));
+      } else outgoingLayer.style.opacity = "0";
+    }
+    await Promise.all(animations.map((animation) => animation.finished.catch(() => {})));
+    if (token === transitionToken) {
       incoming.style.opacity = "1";
       incoming.style.transform = "scale(1)";
       incoming.style.filter = "none";
-    }
+      if (outgoingLayer) outgoingLayer.remove();
+    } else if (outgoingLayer) outgoingLayer.remove();
     updateControls();
   }
 

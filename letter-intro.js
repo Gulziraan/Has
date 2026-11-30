@@ -9,6 +9,7 @@
 
   let opening = false;
   let typing = true;
+  let typingStarted = false;
   let finished = false;
   let timer = null;
   let lineIndex = 0;
@@ -34,7 +35,7 @@
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
     try {
-      audioContext = new AudioContextClass();
+      if (!audioContext || audioContext.state === "closed") audioContext = new AudioContextClass();
       audioContext.resume().then(() => { audioUnlocked = audioContext.state === "running"; }).catch(() => {});
     } catch (_) {}
   }
@@ -129,12 +130,22 @@
     if (event.type === "keydown" && !["Enter", " "].includes(event.key)) return;
     if (event.type === "keydown") event.preventDefault();
     if (opening) return;
-    unlockAudio();
-    if (typing) {
-      // If autoplay was blocked by the browser, this gesture unlocks sound.
-      // The typewriter keeps printing in sync; the tap does not skip the text.
+    if (!typingStarted) {
+      // Start the typewriter only after a real user gesture. Mobile Safari and
+      // other browsers block audible autoplay; starting here makes the very
+      // first character and its key sound begin together rather than silently.
+      unlockAudio();
+      typingStarted = true;
+      const begin = () => {
+        if (opening) return;
+        typeCharacter();
+      };
+      if (audioContext && audioContext.state !== "running") {
+        audioContext.resume().then(begin).catch(begin);
+      } else begin();
       return;
     }
+    if (typing) return;
     openLetter();
   }
 
@@ -142,8 +153,5 @@
   openButton.addEventListener("click", activate);
   openButton.addEventListener("keydown", activate);
   caret?.classList.add("is-visible");
-  // Attempt autoplay immediately so the keystrokes begin with the first glyph.
-  // Browsers that block audible autoplay will resume on the first user gesture.
-  unlockAudio();
-  typeCharacter();
+  // The first explicit tap starts both typing and its sound in sync.
 })();
