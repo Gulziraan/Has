@@ -104,6 +104,8 @@
 
   function openLetter() {
     if (opening) return;
+    // Start the continuous soundtrack on the user gesture that opens the story.
+    window.SiteMusic?.start();
     opening = true;
     if (timer) window.clearTimeout(timer);
     openButton.disabled = true;

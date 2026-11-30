@@ -1,0 +1,8 @@
+
+/* Compact site-wide soundtrack controls — intentionally transparent, no panel. */
+.site-music-control{position:fixed;right:clamp(14px,2.2vw,30px);bottom:clamp(14px,2.2vw,26px);z-index:12000;display:flex;align-items:center;gap:9px;color:#6e3433;font:700 9px/1 Manrope,Arial,sans-serif;letter-spacing:.13em}
+.site-music-control button{width:34px;height:34px;border:1px solid rgba(105,42,43,.32);border-radius:50%;background:rgba(248,243,234,.88);color:#6e3433;display:grid;place-items:center;font:700 14px/1 Manrope,Arial,sans-serif;cursor:pointer;backdrop-filter:blur(8px);transition:background .2s ease,color .2s ease,transform .2s ease}
+.site-music-control button:hover{background:#6e3433;color:#fff;transform:translateY(-1px)}
+.site-music-label{font-size:8px;white-space:nowrap;text-shadow:0 1px 5px rgba(248,243,234,.8)}
+#siteMainMusic{display:none}
+@media(max-width:600px){.site-music-label{display:none}.site-music-control{gap:7px;right:12px;bottom:12px}.site-music-control button{width:32px;height:32px}}

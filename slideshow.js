@@ -262,6 +262,7 @@
   }
 
   async function startFilm() {
+    await window.SiteMusic?.duckForFilm();
     if (!items.length) {
       empty.hidden = false;
       player.hidden = false;
@@ -321,6 +322,7 @@
     transitionToken += 1;
     clearTimer(); playing = false; video.pause(); music.pause();
     player.hidden = true; intro.hidden = false; finalCard.hidden = true;
+    window.dispatchEvent(new CustomEvent("worthy:film-exit"));
     updateControls();
   });
   muteButton.addEventListener("click", () => { music.muted = !music.muted; updateControls(); });

@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Courier+Prime:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=cream-canvas-20261128">
+  <link rel="stylesheet" href="site-music.css?v=1">
 </head>
 <body data-page="chapter-one">
 
@@ -226,6 +227,12 @@
 
   </main>
 
+  <div class="site-music-control" id="siteMusicControl" aria-label="Фоновая музыка сайта">
+    <button type="button" id="siteMusicToggle" aria-label="Включить музыку">▶</button>
+    <span class="site-music-label" id="siteMusicStatus">МУЗЫКА ВЫКЛЮЧЕНА</span>
+    <button type="button" id="siteMusicMute" aria-label="Выключить звук">♫</button>
+  </div>
+  <audio id="siteMainMusic" src="assets/memories/main.mp3" preload="auto" loop></audio>
   <footer class="site-footer"><span>Х. / ГЛАВА 24</span><span>СОЗДАНО С ЛЮБОВЬЮ</span></footer>
 
   <div class="modal" id="detailModal" aria-hidden="true">
@@ -239,6 +246,7 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="site-music.js"></script>
   <script src="letter-intro.js"></script>
   <script src="chapter-one-content.js"></script>
   <script src="app.js"></script>
