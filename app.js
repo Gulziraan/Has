@@ -448,21 +448,24 @@
         </section>`;
       }
 
-      if (s.kind === "audio") {
+      if (s.id === "sound") {
         content = `
-          <div class="audio-story-heading"><span>ЗВУКОВОЙ АРХИВ · 01—03</span><h4>ТРИ ГОЛОСА НАШЕЙ ИСТОРИИ</h4></div>
-          <div class="audio-story-list">${audioTracks.map((track, i) => `
-            <article class="audio-story-track tone-${track.tone}" data-audio-track="${track.id}">
-              <div class="audio-track-art" aria-hidden="true">${track.id === "song" ? '<div class="audio-record"><i></i></div>' : `<div class="audio-wave wave-${i + 1}">${Array.from({length: 27}, (_, n) => `<i style="--bar:${18 + ((n * 17 + i * 11) % 65)}%"></i>`).join("")}</div>`}</div>
-              <div class="audio-track-copy"><span class="audio-track-index">0${i + 1} / AUDIO MEMORY</span><b>${track.title}</b><p>${track.description}</p>
-                <div class="audio-player-controls">
-                  <button type="button" class="audio-play" data-audio-toggle="${track.id}" aria-label="Воспроизвести" disabled>▶</button>
-                  <div class="audio-timeline"><input type="range" min="0" max="100" value="0" step="0.1" data-audio-seek="${track.id}" aria-label="Позиция воспроизведения" disabled><div><span data-audio-current="${track.id}">00:00</span><span data-audio-duration="${track.id}">АУДИОЗАПИСЬ СКОРО ПОЯВИТСЯ</span></div></div>
-                </div>
-                <audio preload="metadata" data-audio-element="${track.id}" src="${track.src}"></audio>
-                <p class="audio-missing" data-audio-missing="${track.id}">Аудиозапись скоро появится</p>
+          <section class="riddle-panel sound-reverse-panel ${solved ? "is-solved" : ""}" data-riddle="sound">
+            <div class="riddle-panel-top"><span class="riddle-index">АУДИОЗАГАДКА</span><span class="riddle-status">${solved ? "РАЗГАДАНО ✓" : "ПРИСЛУШАЙСЯ"}</span></div>
+            <p class="eyebrow">Прислушайся…</p>
+            <p class="riddle-intro">Я спрятала для тебя одно слово. Оно звучит немного необычно, поэтому придётся внимательно прислушаться. Включай запись и попробуй понять, что я сказала.</p>
+            <div class="reverse-audio-player" data-reverse-audio>
+              <button type="button" class="reverse-audio-toggle" data-audio-toggle="hearing-reversed" aria-label="Воспроизвести" disabled>▶</button>
+              <div class="reverse-audio-body">
+                <div class="reverse-audio-wave" aria-hidden="true">${Array.from({length:31},(_,i)=>`<i style="--bar:${18+((i*19+7)%72)}%"></i>`).join("")}</div>
+                <input class="reverse-audio-seek" type="range" min="0" max="100" value="0" step="0.1" data-audio-seek="hearing-reversed" aria-label="Прогресс аудиозаписи" disabled>
+                <div class="reverse-audio-times"><span data-audio-current="hearing-reversed">00:00</span><span data-audio-duration="hearing-reversed">00:00</span></div>
               </div>
-            </article>`).join("")}</div>`;
+              <audio preload="metadata" data-audio-element="hearing-reversed" src="assets/audio/hearing-reversed.mp3"></audio>
+            </div>
+            <p class="audio-missing reverse-audio-error" data-audio-missing="hearing-reversed" hidden>Не удалось загрузить аудиозапись. Проверь файл assets/audio/hearing-reversed.mp3.</p>
+            ${solved ? `<p class="riddle-feedback is-correct" id="feedback-sound">Половиночка. ❤️ Думаю, ты и сам знаешь, почему именно это слово</p><div class="earned-letter"><span>ТВОЯ БУКВА</span><strong>${RIDDLE_LETTERS.sound}</strong></div>` : `<div class="riddle-answer-row"><input class="riddle-input" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Какое слово ты услышал?" data-riddle-answer="sound"><button class="riddle-submit" type="button" data-riddle-check="sound">Проверить</button></div><p class="riddle-feedback" id="feedback-sound" aria-live="polite"></p>`}
+          </section>`;
       }
 
       if (s.kind === "cards") {
@@ -488,15 +491,20 @@
 `;
       }
 
-      if (s.kind === "scent") {
+      if (s.id === "scent") {
         content = `
-          <div class="scent-sensory-scene" data-scent-scene>
-            <figure class="scent-memory-photo"><img src="assets/02.jpg" alt="Совместное воспоминание, связанное с нашей историей" loading="lazy"><figcaption>ОДИН ИЗ ТЕХ МОМЕНТОВ, КОТОРЫЕ ОСТАЮТСЯ С НАМИ</figcaption></figure>
-            <div class="scent-veil veil-one"></div><div class="scent-veil veil-two"></div><div class="scent-veil veil-three"></div>
-            <div class="scent-light-core"></div><div class="scent-particles" aria-hidden="true"></div>
-            <div class="scent-scene-copy"><span>АРОМАТ, КОТОРЫЙ НАПОМИНАЕТ О ТЕБЕ</span><button type="button" data-scent-reveal>ПРИКОСНУТЬСЯ К ВОСПОМИНАНИЮ</button><strong data-scent-message hidden>ТЕПЕРЬ ЭТОТ АРОМАТ АССОЦИИРУЕТСЯ У МЕНЯ С ТОБОЙ</strong></div>
-            <div class="scent-trail" aria-hidden="true"></div>
-          </div>`;
+          <section class="riddle-panel scent-search-panel ${solved ? "is-solved" : ""}" data-riddle="scent">
+            <div class="riddle-panel-top"><span class="riddle-index">ВИЗУАЛЬНЫЙ ПОИСК</span><span class="riddle-status">${solved ? "НАЙДЕНО ✓" : "ИЩИ ВНИМАТЕЛЬНО"}</span></div>
+            <p class="eyebrow">С чем ты у меня ассоциируешься?</p>
+            <p class="riddle-intro">У каждого человека есть свой запах, который почему-то остаётся в памяти. Я тоже связала тебя с одним из них. Посмотри внимательно на картинку — найдёшь его?</p>
+            <div class="scent-search-image-wrap" data-scent-search>
+              <img class="scent-search-image" src="assets/images/scent-search.jpg" alt="Множество предметов, связанных с разными ароматами" loading="eager" decoding="async">
+              <button type="button" class="scent-coffee-hit" data-scent-coffee aria-label="Выбрать предмет на картинке" ${solved ? "disabled" : ""}></button>
+              ${solved ? '<span class="scent-coffee-found" aria-hidden="true">✓</span>' : ""}
+            </div>
+            <p class="riddle-feedback ${solved ? "is-correct" : ""}" id="feedback-scent" aria-live="polite">${solved ? "Кофе. Теперь ты знаешь, какой аромат напоминает мне о тебе ☕" : ""}</p>
+            ${solved ? `<div class="earned-letter"><span>ТВОЯ БУКВА</span><strong>${RIDDLE_LETTERS.scent}</strong></div>` : ""}
+          </section>`;
       }
 
       const riddle = RIDDLES[s.id];
@@ -510,7 +518,7 @@
           <p class="riddle-feedback" id="feedback-taste" aria-live="polite">${solved ? RIDDLES.taste.success : ""}</p>
           ${solved ? `<div class="earned-letter receipt-earned"><span>ТВОЯ БУКВА</span><strong>${RIDDLE_LETTERS.taste}</strong></div><div class="receipt-stamp">ОПЛАЧЕНО · ✓</div><p class="receipt-after">Кажется, у этого заказа есть кое-что поважнее цены. Мне всегда нравилось, что ты умел радовать меня такими простыми вещами.</p>` : ''}
         </div>` : "";
-      const standardRiddle = ["taste", "sight"].includes(s.id) ? "" : `
+      const standardRiddle = ["taste", "sight", "sound", "scent"].includes(s.id) ? "" : `
         ${s.id === "touch" ? '<div class="touch-braille-label">МАЛЕНЬКОЕ ИСПЫТАНИЕ · ШРИФТ БРАЙЛЯ</div>' : ''}
         <section class="riddle-panel ${solved ? "is-solved" : ""}" data-riddle="${s.id}">
           <div class="riddle-panel-top"><span class="riddle-index">СЕКРЕТНЫЙ УРОВЕНЬ</span><span class="riddle-status">${solved ? "РАЗГАДАНО ✓" : "ОЖИДАЕТ РЕШЕНИЯ"}</span></div>
@@ -525,7 +533,7 @@
         <article class="sense-chapter sense-${s.id}" id="chapter-${s.id}">
           <div class="sense-number">${s.number}</div><div class="sense-main">
             <div class="sense-heading"><div><p class="eyebrow">${s.theme}</p><h3>${s.name}</h3>${s.tagline ? `<p class="sense-tagline">${s.tagline}</p>` : ""}</div><span class="sense-symbol">${s.symbol}</span></div>
-            <p class="sense-description" ${s.description ? "" : "hidden"}>${s.description}</p><div class="sense-content">${content}</div>
+            <p class="sense-description" ${s.description && !["sound", "scent"].includes(s.id) ? "" : "hidden"}>${s.description}</p><div class="sense-content">${content}</div>
             ${tasteReceipt}${standardRiddle}
           </div>
         </article>`;
@@ -576,8 +584,6 @@
     `;
     const track = gallery.querySelector(".sense-route-track");
     const puzzleNodes = [];
-    const routeArt = ["sense-bow.png", "sense-stars.png", "sense-heart-card.png", "sense-fawn.png", "sense-abc.png"];
-    const routeArtAlt = ["Винтажный бантик", "Две золотистые звезды", "Вышитая карта с сердцем", "Оленёнок со звёздами", "Деревянные кубики с буквами"];
     articles.forEach((article, index) => {
       const id = article.id.replace("chapter-", "");
       const puzzle = article.querySelector(id === "sight" ? "[data-spot-game]" : id === "taste" ? ".cafe-receipt" : ".riddle-panel");
@@ -588,13 +594,6 @@
       article.querySelector(".sense-heading .sense-tagline")?.remove();
       article.classList.add("sense-route-step", index % 2 === 0 ? "route-left" : "route-right");
       article.dataset.routeStep = String(index + 1);
-      const illustration = document.createElement("img");
-      illustration.className = "sense-route-illustration";
-      illustration.src = `illustrations/${routeArt[index]}`;
-      illustration.alt = routeArtAlt[index] || "Декоративная иллюстрация";
-      illustration.loading = "eager";
-      illustration.decoding = "async";
-      article.appendChild(illustration);
       track.appendChild(article);
     });
     list.before(gallery);
@@ -726,8 +725,9 @@
         current.textContent = formatAudioTime(audio.currentTime);
         if (Number.isFinite(audio.duration) && audio.duration > 0) seek.value = (audio.currentTime / audio.duration) * 100;
       });
-      audio.addEventListener("play", () => { play.textContent = "Ⅱ"; play.setAttribute("aria-label", "Пауза"); audio.closest(".audio-story-track").classList.add("is-playing"); });
-      const stop = () => { play.textContent = "▶"; play.setAttribute("aria-label", "Воспроизвести"); audio.closest(".audio-story-track").classList.remove("is-playing"); };
+      const playerShell = audio.closest(".audio-story-track, .reverse-audio-player");
+      audio.addEventListener("play", () => { play.textContent = "Ⅱ"; play.setAttribute("aria-label", "Пауза"); playerShell?.classList.add("is-playing"); });
+      const stop = () => { play.textContent = "▶"; play.setAttribute("aria-label", "Воспроизвести"); playerShell?.classList.remove("is-playing"); };
       audio.addEventListener("pause", stop); audio.addEventListener("ended", stop);
       audio.addEventListener("error", () => { play.disabled = true; seek.disabled = true; missing.hidden = false; });
       if (audio.readyState >= 1) ready();
@@ -777,20 +777,26 @@
   }
 
   function setupScentScene() {
-    const scene = $("[data-scent-scene]");
-    if (!scene) return;
-    const trail = $(".scent-trail", scene);
-    scene.addEventListener("pointermove", event => {
-      const rect = scene.getBoundingClientRect();
-      scene.style.setProperty("--pointer-x", `${event.clientX - rect.left}px`);
-      scene.style.setProperty("--pointer-y", `${event.clientY - rect.top}px`);
-      scene.classList.add("is-stirred");
-      if (trail) { trail.style.left = `${event.clientX - rect.left}px`; trail.style.top = `${event.clientY - rect.top}px`; }
+    const imageStage = $(`[data-scent-search]`);
+    if (!imageStage) return;
+    const coffee = $(`[data-scent-coffee]`, imageStage);
+    const feedback = $("#feedback-scent");
+    coffee?.addEventListener("click", () => {
+      if (riddleState.solved.includes("scent")) return;
+      imageStage.classList.add("is-found");
+      if (feedback) {
+        feedback.textContent = "Кофе. Теперь ты знаешь, какой аромат напоминает мне о тебе ☕";
+        feedback.className = "riddle-feedback is-correct";
+      }
+      solveRiddle("scent");
     });
-    scene.addEventListener("pointerleave", () => scene.classList.remove("is-stirred"));
-    $("[data-scent-reveal]", scene)?.addEventListener("click", () => {
-      scene.classList.add("is-revealed");
-      const message = $("[data-scent-message]", scene); if (message) message.hidden = false;
+    imageStage.addEventListener("click", event => {
+      if (event.target.closest("[data-scent-coffee]")) return;
+      if (riddleState.solved.includes("scent")) return;
+      if (feedback) {
+        feedback.textContent = "Не этот аромат… Попробуй ещё раз";
+        feedback.className = "riddle-feedback is-wrong";
+      }
     });
   }
 
@@ -865,7 +871,7 @@
     if (correct) {
       solveRiddle(id);
     } else {
-      feedback.textContent = "Пока неверно. Попробуй ещё раз или воспользуйся подсказкой.";
+      feedback.textContent = id === "sound" ? "Не совсем… Послушай ещё раз ❤️" : "Пока неверно. Попробуй ещё раз или воспользуйся подсказкой.";
       feedback.className = "riddle-feedback is-wrong";
     }
   }
@@ -1644,6 +1650,12 @@
       }
     }
 
+    if (event.type === "keydown" && event.key === "Enter" && event.target.matches("[data-riddle-answer]")) {
+      event.preventDefault();
+      checkTextAnswer(event.target.dataset.riddleAnswer);
+      return;
+    }
+
     const riddleCheck = event.target.closest("[data-riddle-check]");
 
     if (riddleCheck) {
@@ -1735,6 +1747,12 @@
   });
 
   // ВВОД БУКВ В ШИФРЕ
+
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || !event.target.matches("[data-riddle-answer]")) return;
+    event.preventDefault();
+    checkTextAnswer(event.target.dataset.riddleAnswer);
+  });
 
   document.addEventListener("input", event => {
     const input = event.target.closest("[data-cipher-index]");

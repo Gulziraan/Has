@@ -10122,3 +10122,38 @@ html body #senses button.senses-begin span {
 /* RIDDLE NAVIGATION FIX — return to the persistent route after each answer */
 #challenges .puzzle-route-map { scroll-margin-top: 28px; }
 #challenges.is-complete .puzzle-route-map { display: block !important; opacity: 1 !important; visibility: visible !important; }
+
+/* Focused additions: reversed-word audio and clickable scent search. */
+#challenges .sound-reverse-panel,
+#challenges .scent-search-panel { width:100%; }
+#challenges .reverse-audio-player {
+  display:flex; align-items:center; gap:18px; margin:24px 0 20px; padding:18px 20px;
+  border:1px solid #d4b18a55; background:rgba(255,255,255,.035); border-radius:4px;
+}
+#challenges .reverse-audio-toggle {
+  flex:0 0 48px; width:48px; height:48px; border:1px solid #cda982; border-radius:50%;
+  color:inherit; background:transparent; font-size:17px; cursor:pointer; transition:background .25s,transform .25s;
+}
+#challenges .reverse-audio-toggle:hover:not(:disabled) { background:#cda98222; transform:scale(1.04); }
+#challenges .reverse-audio-toggle:disabled { opacity:.35; cursor:not-allowed; }
+#challenges .reverse-audio-body { min-width:0; flex:1; }
+#challenges .reverse-audio-wave { height:30px; display:flex; align-items:center; justify-content:space-between; gap:3px; margin-bottom:10px; opacity:.72; }
+#challenges .reverse-audio-wave i { display:block; flex:1; height:var(--bar); max-height:28px; min-width:2px; background:#cda982; border-radius:3px; transform:scaleY(.55); transform-origin:center; }
+#challenges .reverse-audio-player.is-playing .reverse-audio-wave i { animation:reverseWave .75s ease-in-out infinite alternate; animation-delay:calc(var(--n, 0) * -22ms); }
+#challenges .reverse-audio-seek { display:block; width:100%; accent-color:#cda982; cursor:pointer; }
+#challenges .reverse-audio-times { display:flex; justify-content:space-between; margin-top:5px; font-size:10px; letter-spacing:.08em; opacity:.68; }
+#challenges .reverse-audio-error { margin:0 0 16px; color:#cda982; }
+#challenges .scent-search-image-wrap { position:relative; width:100%; margin:22px auto 18px; line-height:0; overflow:hidden; background:#f5eee5; }
+#challenges .scent-search-image { display:block; width:100%; height:auto; max-height:none; object-fit:contain; }
+#challenges .scent-coffee-hit { position:absolute; left:58.9%; top:32.8%; width:15.8%; height:29.5%; padding:0; border:0; border-radius:8px; background:transparent; cursor:pointer; touch-action:manipulation; }
+#challenges .scent-coffee-hit:focus-visible { outline:2px solid #cda982; outline-offset:3px; }
+#challenges .scent-search-image-wrap.is-found .scent-coffee-hit { outline:2px solid #cda982; outline-offset:-2px; animation:coffeeFound .55s ease both; }
+#challenges .scent-coffee-found { position:absolute; left:71%; top:31%; width:34px; height:34px; display:grid; place-items:center; border-radius:50%; color:#fff; background:#80604a; box-shadow:0 4px 16px #0003; animation:coffeeFound .45s ease both; }
+#challenges .riddle-feedback.is-correct { color:#b99570; }
+@keyframes reverseWave { from { transform:scaleY(.35); opacity:.55; } to { transform:scaleY(1); opacity:1; } }
+@keyframes coffeeFound { 0% { transform:scale(.85); opacity:.4; } 65% { transform:scale(1.06); } 100% { transform:scale(1); opacity:1; } }
+@media (max-width:600px) {
+  #challenges .reverse-audio-player { gap:12px; padding:14px 12px; }
+  #challenges .reverse-audio-toggle { flex-basis:42px; width:42px; height:42px; }
+  #challenges .scent-coffee-hit { border-radius:5px; }
+}
