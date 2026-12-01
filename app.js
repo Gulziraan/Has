@@ -1234,30 +1234,39 @@
     const styleImage = $("#style .style-person img");
     const initialPortraitSrc = "assets/hasan-thor-before-hammer.PNG";
     const landedPortraitSrc = "assets/hasan-thor-cutout.png";
-    // Load the replacement portrait off-screen and retry on flaky connections.
-    // The currently visible portrait stays in place until the new one is fully loaded.
-    function loadPortraitWithRetry(src, maxAttempts = 4) {
+    // Preload the landed portrait as soon as this scene initializes, not at impact.
+    // This keeps the photo ready before the hammer arrives and avoids a gray/dim frame
+    // while a slow second network request is in progress.
+    function preloadPortrait(src, maxAttempts = 3) {
       return new Promise(resolve => {
         let attempt = 0;
-        const delays = [0, 700, 1500, 2800];
+        const delays = [0, 500, 1200];
         const tryLoad = () => {
           attempt += 1;
           const image = new Image();
-          const separator = src.includes("?") ? "&" : "?";
-          image.onload = () => resolve(image.src);
+          image.decoding = "async";
+          image.onload = async () => {
+            try { if (image.decode) await image.decode(); } catch (_) {}
+            resolve(image);
+          };
           image.onerror = () => {
             if (attempt >= maxAttempts) {
-              console.error("Could not load Hasan's updated portrait after retries:", src);
+              console.error("Could not preload Hasan's updated portrait:", src);
               resolve(null);
               return;
             }
             window.setTimeout(tryLoad, delays[Math.min(attempt, delays.length - 1)]);
           };
-          image.src = `${src}${separator}retry=${attempt}-${Date.now()}`;
+          // Reuse the exact asset URL so the browser cache can serve the image later.
+          image.src = src;
+          if (image.complete && image.naturalWidth > 0) {
+            Promise.resolve(image.decode?.()).catch(() => {}).finally(() => resolve(image));
+          }
         };
         tryLoad();
       });
     }
+    const landedPortraitPromise = preloadPortrait(landedPortraitSrc);
 
     const highlights = $("#creatorHighlights");
     if (styleImage) {
@@ -1484,25 +1493,18 @@
       if (stylePerson) {
         stylePerson.classList.add("mjolnir-landed");
         if (styleImage) {
-          styleImage.classList.remove("portrait-landed");
-          styleImage.classList.add("portrait-changing");
-          loadPortraitWithRetry(landedPortraitSrc, 4).then(loadedSrc => {
-            if (!loadedSrc) {
+          landedPortraitPromise.then(loadedImage => {
+            // If the asset cannot be loaded, leave the original portrait fully visible.
+            // Never fade it down to a gray placeholder while waiting for the network.
+            if (!loadedImage) {
               styleImage.classList.remove("portrait-changing");
-              styleImage.alt = "Хасан в образе Тора";
+              styleImage.classList.add("portrait-landed");
               return;
             }
-            styleImage.onload = () => {
-              styleImage.onload = null;
-              styleImage.classList.remove("portrait-changing");
-              styleImage.classList.add("portrait-landed");
-            };
-            styleImage.src = loadedSrc;
+            styleImage.src = loadedImage.currentSrc || loadedImage.src;
             styleImage.alt = "Хасан в образе Тора с Мьёльниром";
-            if (styleImage.complete && styleImage.naturalWidth > 0) {
-              styleImage.classList.remove("portrait-changing");
-              styleImage.classList.add("portrait-landed");
-            }
+            styleImage.classList.remove("portrait-changing");
+            styleImage.classList.add("portrait-landed");
           });
         }
         const spark = document.createElement("span");
