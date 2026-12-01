@@ -6058,7 +6058,7 @@ html body #welcome .hero-head-illustration {
 
 
 /* Profile portrait: show the complete transparent PNG without a paper/card
-   background, tilt, border or shadow. The gold frame is part of m1.PNG. */
+   background, tilt, border or shadow. The gold frame is part of m1.png. */
 html body #profile .profile-photo.portrait-card {
   position: relative !important;
   display: block !important;
@@ -6160,7 +6160,7 @@ html body #profile .profile-hero .profile-photo.portrait-card .profile-reference
 
 /* ==========================================================
    PROFILE — editorial portfolio layout inspired by reference
-   Keep original m1.PNG; all frame decoration is inside the PNG.
+   Keep original m1.png; all frame decoration is inside the PNG.
    ========================================================== */
 html body #profile{
   
@@ -9521,14 +9521,4 @@ html body #profile .profile-details::before,
 html body #profile .profile-details::after {
   content: none !important;
   display: none !important;
-}
-
-
-/* The typewriter text still animates, but the blinking insertion caret is intentionally hidden. */
-.typewriter-machine-wrap .typewriter-caret,
-.typewriter-machine-wrap .typewriter-caret.is-visible,
-.typewriter-machine-wrap .typewriter-caret.is-fading {
-  display: none !important;
-  opacity: 0 !important;
-  animation: none !important;
 }

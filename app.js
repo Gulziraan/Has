@@ -258,17 +258,10 @@
     const challenge = $("#challenges");
     if (challenge) {
       challenge.classList.toggle("is-complete", count === 5);
-      // Keep the five-stop route visible after the final answer; only close the active task.
-      const detail = $(".puzzle-route-detail", challenge);
-      if (count === 5 && detail) detail.hidden = true;
-      $$("[data-route-open]", challenge).forEach((stop, index) => {
-        const id = stop.dataset.routeOpen;
-        const solved = riddleState.solved.includes(id);
-        stop.classList.toggle("is-solved", solved);
-        const status = $(".puzzle-map-copy small", stop);
-        if (status) status.textContent = solved ? "ЗАВЕРШЕНО ✓" : "ОТКРЫТЬ ИСПЫТАНИЕ ↗";
-        stop.setAttribute("aria-label", `Этап ${index + 1}: ${stop.querySelector(".puzzle-map-copy strong")?.textContent || id}${solved ? ", завершено" : ""}`);
-      });
+      if (count === 5) {
+        const detail = $(".puzzle-route-detail", challenge);
+        if (detail) detail.hidden = true;
+      }
     }
     if (count === 5) renderCipher();
   }
@@ -568,16 +561,13 @@
         <h3>ПЯТЬ МОМЕНТОВ,<br><em>КОТОРЫЕ Я ЧУВСТВУЮ.</em></h3>
         <p>Каждое чувство хранит свою часть нашей истории.</p>
       </div>
-      <div class="sense-route-track" aria-label="Пять чувств — единый иллюстрированный путь">
-        <svg class="sense-route-line" viewBox="0 0 1000 1500" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M455 105 C250 145 205 205 240 285 C275 365 690 350 755 455 C820 560 330 575 245 690 C160 805 690 830 760 940 C830 1050 340 1080 245 1195 C150 1310 360 1370 455 1425" />
-        </svg>
-      </div>
+      <svg class="sense-route-line" viewBox="0 0 1000 2050" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M500 70 C570 110 570 250 500 330 C430 410 430 550 500 610 C570 670 570 850 500 960 C430 1070 430 1220 500 1330 C570 1440 570 1600 500 1740 C470 1810 500 1880 500 1990" />
+      </svg>
+      <div class="sense-route-track"></div>
     `;
     const track = gallery.querySelector(".sense-route-track");
     const puzzleNodes = [];
-    const routeArt = ["sense-bow.png", "sense-stars.png", "sense-heart-card.png", "sense-fawn.png", "sense-abc.png"];
-    const routeArtAlt = ["Винтажный бантик", "Две золотистые звезды", "Вышитая карта с сердцем", "Оленёнок со звёздами", "Деревянные кубики с буквами"];
     articles.forEach((article, index) => {
       const id = article.id.replace("chapter-", "");
       const puzzle = article.querySelector(id === "sight" ? "[data-spot-game]" : id === "taste" ? ".cafe-receipt" : ".riddle-panel");
@@ -588,13 +578,12 @@
       article.querySelector(".sense-heading .sense-tagline")?.remove();
       article.classList.add("sense-route-step", index % 2 === 0 ? "route-left" : "route-right");
       article.dataset.routeStep = String(index + 1);
-      const illustration = document.createElement("img");
-      illustration.className = "sense-route-illustration";
-      illustration.src = `illustrations/${routeArt[index]}`;
-      illustration.alt = routeArtAlt[index] || "Декоративная иллюстрация";
-      illustration.loading = "eager";
-      illustration.decoding = "async";
-      article.appendChild(illustration);
+      const doodles = ["✦", "☁", "♡", "✧", "⋆"];
+      const doodle = document.createElement("span");
+      doodle.className = "sense-route-doodle";
+      doodle.setAttribute("aria-hidden", "true");
+      doodle.textContent = doodles[index] || "✦";
+      article.appendChild(doodle);
       track.appendChild(article);
     });
     list.before(gallery);
@@ -837,15 +826,6 @@
 
     renderSenses();
     toast(`Буква «${RIDDLE_LETTERS[id]}» найдена.`);
-
-    // renderSenses rebuilds the chapter DOM, including the five-stop route.
-    // Return the visitor to that freshly rendered route after every solved riddle.
-    requestAnimationFrame(() => {
-      const route = document.querySelector("#challenges .puzzle-route-map");
-      if (!route) return;
-      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      route.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-    });
   }
 
   function checkTextAnswer(id) {
@@ -1234,31 +1214,6 @@
     const styleImage = $("#style .style-person img");
     const initialPortraitSrc = "assets/hasan-thor-before-hammer.PNG";
     const landedPortraitSrc = "assets/hasan-thor-cutout.png";
-    // Load the replacement portrait off-screen and retry on flaky connections.
-    // The currently visible portrait stays in place until the new one is fully loaded.
-    function loadPortraitWithRetry(src, maxAttempts = 4) {
-      return new Promise(resolve => {
-        let attempt = 0;
-        const delays = [0, 700, 1500, 2800];
-        const tryLoad = () => {
-          attempt += 1;
-          const image = new Image();
-          const separator = src.includes("?") ? "&" : "?";
-          image.onload = () => resolve(image.src);
-          image.onerror = () => {
-            if (attempt >= maxAttempts) {
-              console.error("Could not load Hasan's updated portrait after retries:", src);
-              resolve(null);
-              return;
-            }
-            window.setTimeout(tryLoad, delays[Math.min(attempt, delays.length - 1)]);
-          };
-          image.src = `${src}${separator}retry=${attempt}-${Date.now()}`;
-        };
-        tryLoad();
-      });
-    }
-
     const highlights = $("#creatorHighlights");
     if (styleImage) {
       styleImage.src = initialPortraitSrc;
@@ -1455,16 +1410,11 @@
           flightNode.style.top = `${y}px`;
           flightNode.style.width = `${w}px`;
           flightNode.style.height = `${h}px`;
-          // A small final turn makes the hammer settle naturally into Hasan's hands.
-          const settlingTurn = progress > .78 ? 8 * Math.sin(((progress - .78) / .22) * Math.PI / 2) : 0;
-          flightNode.style.transform = `rotate(${42 * eased + settlingTurn}deg)`;
+          flightNode.style.transform = `rotate(${42 * eased}deg)`;
           if (progress < 1) flightFrame = requestAnimationFrame(tick);
           else {
-            // Hold the landing beat briefly before changing the portrait.
-            window.setTimeout(() => {
-              finishFlight(targetDocX, targetDocY - targetScroll);
-              resolve();
-            }, 260);
+            finishFlight(targetDocX, targetDocY - targetScroll);
+            resolve();
           }
         };
         flightFrame = requestAnimationFrame(tick);
@@ -1486,24 +1436,18 @@
         if (styleImage) {
           styleImage.classList.remove("portrait-landed");
           styleImage.classList.add("portrait-changing");
-          loadPortraitWithRetry(landedPortraitSrc, 4).then(loadedSrc => {
-            if (!loadedSrc) {
-              styleImage.classList.remove("portrait-changing");
-              styleImage.alt = "Хасан в образе Тора";
-              return;
-            }
-            styleImage.onload = () => {
-              styleImage.onload = null;
-              styleImage.classList.remove("portrait-changing");
-              styleImage.classList.add("portrait-landed");
-            };
-            styleImage.src = loadedSrc;
-            styleImage.alt = "Хасан в образе Тора с Мьёльниром";
-            if (styleImage.complete && styleImage.naturalWidth > 0) {
-              styleImage.classList.remove("portrait-changing");
-              styleImage.classList.add("portrait-landed");
-            }
-          });
+          styleImage.alt = "Хасан в образе Тора с Мьёльниром";
+          const finishPortraitSwap = () => {
+            styleImage.classList.remove("portrait-changing");
+            styleImage.classList.add("portrait-landed");
+          };
+          styleImage.addEventListener("load", finishPortraitSwap, { once: true });
+          styleImage.addEventListener("error", () => {
+            styleImage.classList.remove("portrait-changing");
+            console.error("Не удалось загрузить изображение Хасана с Мьёльниром:", landedPortraitSrc);
+          }, { once: true });
+          styleImage.src = landedPortraitSrc;
+          if (styleImage.complete && styleImage.naturalWidth > 0) finishPortraitSwap();
         }
         const spark = document.createElement("span");
         spark.className = "mjolnir-hand-spark";

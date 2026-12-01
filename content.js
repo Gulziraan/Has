@@ -4,7 +4,7 @@ window.BIRTHDAY_CONTENT = {
   age: 24,
 
   media: {
-    hero: "assets/m1.PNG",
+    hero: "assets/m1.png",
     portrait: "assets/m2.PNG",
     final: "",
     audio: "",
