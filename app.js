@@ -837,6 +837,15 @@
 
     renderSenses();
     toast(`Буква «${RIDDLE_LETTERS[id]}» найдена.`);
+
+    // renderSenses rebuilds the chapter DOM, including the five-stop route.
+    // Return the visitor to that freshly rendered route after every solved riddle.
+    requestAnimationFrame(() => {
+      const route = document.querySelector("#challenges .puzzle-route-map");
+      if (!route) return;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      route.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    });
   }
 
   function checkTextAnswer(id) {
