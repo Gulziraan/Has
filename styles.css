@@ -9522,3 +9522,13 @@ html body #profile .profile-details::after {
   content: none !important;
   display: none !important;
 }
+
+
+/* The typewriter text still animates, but the blinking insertion caret is intentionally hidden. */
+.typewriter-machine-wrap .typewriter-caret,
+.typewriter-machine-wrap .typewriter-caret.is-visible,
+.typewriter-machine-wrap .typewriter-caret.is-fading {
+  display: none !important;
+  opacity: 0 !important;
+  animation: none !important;
+}

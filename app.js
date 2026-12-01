@@ -1234,6 +1234,31 @@
     const styleImage = $("#style .style-person img");
     const initialPortraitSrc = "assets/hasan-thor-before-hammer.PNG";
     const landedPortraitSrc = "assets/hasan-thor-cutout.png";
+    // Load the replacement portrait off-screen and retry on flaky connections.
+    // The currently visible portrait stays in place until the new one is fully loaded.
+    function loadPortraitWithRetry(src, maxAttempts = 4) {
+      return new Promise(resolve => {
+        let attempt = 0;
+        const delays = [0, 700, 1500, 2800];
+        const tryLoad = () => {
+          attempt += 1;
+          const image = new Image();
+          const separator = src.includes("?") ? "&" : "?";
+          image.onload = () => resolve(image.src);
+          image.onerror = () => {
+            if (attempt >= maxAttempts) {
+              console.error("Could not load Hasan's updated portrait after retries:", src);
+              resolve(null);
+              return;
+            }
+            window.setTimeout(tryLoad, delays[Math.min(attempt, delays.length - 1)]);
+          };
+          image.src = `${src}${separator}retry=${attempt}-${Date.now()}`;
+        };
+        tryLoad();
+      });
+    }
+
     const highlights = $("#creatorHighlights");
     if (styleImage) {
       styleImage.src = initialPortraitSrc;
@@ -1430,11 +1455,16 @@
           flightNode.style.top = `${y}px`;
           flightNode.style.width = `${w}px`;
           flightNode.style.height = `${h}px`;
-          flightNode.style.transform = `rotate(${42 * eased}deg)`;
+          // A small final turn makes the hammer settle naturally into Hasan's hands.
+          const settlingTurn = progress > .78 ? 8 * Math.sin(((progress - .78) / .22) * Math.PI / 2) : 0;
+          flightNode.style.transform = `rotate(${42 * eased + settlingTurn}deg)`;
           if (progress < 1) flightFrame = requestAnimationFrame(tick);
           else {
-            finishFlight(targetDocX, targetDocY - targetScroll);
-            resolve();
+            // Hold the landing beat briefly before changing the portrait.
+            window.setTimeout(() => {
+              finishFlight(targetDocX, targetDocY - targetScroll);
+              resolve();
+            }, 260);
           }
         };
         flightFrame = requestAnimationFrame(tick);
@@ -1456,18 +1486,24 @@
         if (styleImage) {
           styleImage.classList.remove("portrait-landed");
           styleImage.classList.add("portrait-changing");
-          styleImage.alt = "Хасан в образе Тора с Мьёльниром";
-          const finishPortraitSwap = () => {
-            styleImage.classList.remove("portrait-changing");
-            styleImage.classList.add("portrait-landed");
-          };
-          styleImage.addEventListener("load", finishPortraitSwap, { once: true });
-          styleImage.addEventListener("error", () => {
-            styleImage.classList.remove("portrait-changing");
-            console.error("Не удалось загрузить изображение Хасана с Мьёльниром:", landedPortraitSrc);
-          }, { once: true });
-          styleImage.src = landedPortraitSrc;
-          if (styleImage.complete && styleImage.naturalWidth > 0) finishPortraitSwap();
+          loadPortraitWithRetry(landedPortraitSrc, 4).then(loadedSrc => {
+            if (!loadedSrc) {
+              styleImage.classList.remove("portrait-changing");
+              styleImage.alt = "Хасан в образе Тора";
+              return;
+            }
+            styleImage.onload = () => {
+              styleImage.onload = null;
+              styleImage.classList.remove("portrait-changing");
+              styleImage.classList.add("portrait-landed");
+            };
+            styleImage.src = loadedSrc;
+            styleImage.alt = "Хасан в образе Тора с Мьёльниром";
+            if (styleImage.complete && styleImage.naturalWidth > 0) {
+              styleImage.classList.remove("portrait-changing");
+              styleImage.classList.add("portrait-landed");
+            }
+          });
         }
         const spark = document.createElement("span");
         spark.className = "mjolnir-hand-spark";
