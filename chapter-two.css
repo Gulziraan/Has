@@ -9775,8 +9775,10 @@ html body #senses button.senses-begin span {
 .our-story-intro h2 {
   margin: 20px 0 12px;
   color: #641c20;
-  font: 500 clamp(48px, 9vw, 112px)/.95 "Cormorant Garamond", Georgia, serif;
+  font: 500 clamp(38px, 7.2vw, 92px)/.98 "Cormorant Garamond", Georgia, serif;
   letter-spacing: -.035em;
+  max-width: 100%;
+  text-wrap: balance;
 }
 .our-story-intro h2 em { color: #8fc7d8; font-weight: 500; }
 .our-story-subtitle {
@@ -9931,3 +9933,192 @@ html body #senses button.senses-begin span {
 @media (prefers-reduced-motion: reduce) {
   .puzzle-map-point, .puzzle-route-detail { transition: none !important; animation: none !important; }
 }
+
+/* FINAL OVERRIDE — Five Senses editorial route, composed after the reference */
+#senses .sense-route {
+  position: relative !important;
+  overflow: visible !important;
+  isolation: isolate;
+  width: min(1120px, calc(100% - 64px)) !important;
+  margin: clamp(42px, 6vw, 82px) auto 90px !important;
+  padding: 0 0 28px !important;
+}
+#senses .sense-route-heading {
+  position: relative !important;
+  z-index: 2 !important;
+  max-width: 780px !important;
+  margin: 0 auto 44px !important;
+  text-align: center !important;
+}
+#senses .sense-route-heading h3 { margin: 0 !important; }
+#senses .sense-route-track {
+  position: relative !important;
+  z-index: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  grid-template-rows: repeat(5, minmax(250px, auto)) !important;
+  column-gap: clamp(48px, 9vw, 130px) !important;
+  row-gap: 10px !important;
+  min-height: 1320px !important;
+  padding: 0 18px !important;
+}
+#senses .sense-route-line {
+  position: absolute !important;
+  z-index: 0 !important;
+  inset: 0 0 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+}
+#senses .sense-route-line path {
+  fill: none !important;
+  stroke: rgba(150, 128, 108, .48) !important;
+  stroke-width: 8 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+  vector-effect: non-scaling-stroke !important;
+}
+#senses .sense-route-step {
+  position: relative !important;
+  z-index: 2 !important;
+  align-self: center !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 18px 0 !important;
+  background: transparent !important;
+}
+#senses .sense-route-step.route-left { grid-column: 1 !important; justify-self: start !important; }
+#senses .sense-route-step.route-right { grid-column: 2 !important; justify-self: end !important; }
+#senses .sense-route-step[data-route-step="1"] { grid-row: 1 !important; }
+#senses .sense-route-step[data-route-step="2"] { grid-row: 2 !important; }
+#senses .sense-route-step[data-route-step="3"] { grid-row: 3 !important; }
+#senses .sense-route-step[data-route-step="4"] { grid-row: 4 !important; }
+#senses .sense-route-step[data-route-step="5"] { grid-row: 5 !important; }
+#senses .sense-route-step .sense-main {
+  position: relative !important;
+  z-index: 2 !important;
+  width: 100% !important;
+  padding: 0 !important;
+}
+#senses .sense-route-step .sense-number {
+  position: absolute !important;
+  z-index: 4 !important;
+  top: 22px !important;
+  left: auto !important;
+  right: -47px !important;
+  width: 48px !important;
+  height: 48px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--wine, #76212b) !important;
+  color: var(--edition-milk, #f8f3e8) !important;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%) !important;
+  box-shadow: 0 0 0 7px var(--edition-milk, #f8f3e8) !important;
+  font: 600 18px/1 var(--display, Georgia), Georgia, serif !important;
+}
+#senses .sense-route-step.route-right .sense-number {
+  left: -47px !important;
+  right: auto !important;
+}
+#senses .sense-route-step .sense-heading { margin-bottom: 12px !important; }
+#senses .sense-route-step .sense-heading h3 {
+  font-size: clamp(29px, 3.2vw, 42px) !important;
+  line-height: 1.05 !important;
+}
+#senses .sense-route-step .sense-description {
+  max-width: 100% !important;
+  font-size: clamp(15px, 1.22vw, 17px) !important;
+  line-height: 1.55 !important;
+  white-space: pre-line !important;
+}
+#senses .sense-route-step.route-right .sense-heading { flex-direction: row-reverse !important; }
+#senses .sense-route-step.route-right .sense-heading > div { text-align: right !important; }
+#senses .sense-route-step.route-right .sense-description { text-align: right !important; margin-left: auto !important; }
+#senses .sense-route-illustration {
+  position: absolute !important;
+  z-index: 3 !important;
+  display: block !important;
+  width: clamp(92px, 10vw, 142px) !important;
+  height: clamp(92px, 10vw, 142px) !important;
+  object-fit: contain !important;
+  pointer-events: none !important;
+  filter: drop-shadow(0 5px 5px rgba(54, 36, 25, .08));
+}
+#senses .sense-route-step.route-left .sense-route-illustration {
+  left: -18px !important;
+  bottom: -22px !important;
+  transform: translateX(-48%) rotate(-5deg) !important;
+}
+#senses .sense-route-step.route-right .sense-route-illustration {
+  right: -18px !important;
+  bottom: -22px !important;
+  transform: translateX(48%) rotate(5deg) !important;
+}
+#senses .sense-route-step[data-route-step="3"] .sense-route-illustration { width: 156px !important; height: 156px !important; }
+#senses .sense-route-step[data-route-step="5"] .sense-route-illustration { width: 148px !important; height: 112px !important; }
+@media (max-width: 760px) {
+  #senses .sense-route { width: calc(100% - 38px) !important; margin-top: 36px !important; }
+  #senses .sense-route-heading { margin-bottom: 34px !important; text-align: left !important; }
+  #senses .sense-route-track {
+    grid-template-columns: minmax(0,1fr) !important;
+    grid-template-rows: repeat(5, minmax(220px, auto)) !important;
+    gap: 16px !important;
+    min-height: 0 !important;
+    padding: 0 0 0 54px !important;
+  }
+  #senses .sense-route-line { inset: 0 auto 0 0 !important; width: 64px !important; height: 100% !important; }
+  #senses .sense-route-line path {
+    d: path("M32 25 C62 75 4 135 32 225 C60 315 4 375 32 465 C60 555 4 615 32 705 C60 795 4 855 32 945 C60 1035 4 1095 32 1185");
+    stroke-width: 5 !important;
+  }
+  #senses .sense-route-step,
+  #senses .sense-route-step.route-left,
+  #senses .sense-route-step.route-right {
+    grid-column: 1 !important;
+    width: 100% !important;
+    align-self: center !important;
+    padding: 14px 0 20px !important;
+  }
+  #senses .sense-route-step[data-route-step="1"] { grid-row: 1 !important; }
+  #senses .sense-route-step[data-route-step="2"] { grid-row: 2 !important; }
+  #senses .sense-route-step[data-route-step="3"] { grid-row: 3 !important; }
+  #senses .sense-route-step[data-route-step="4"] { grid-row: 4 !important; }
+  #senses .sense-route-step[data-route-step="5"] { grid-row: 5 !important; }
+  #senses .sense-route-step .sense-number,
+  #senses .sense-route-step.route-right .sense-number {
+    top: 18px !important; left: -70px !important; right: auto !important;
+    width: 40px !important; height: 40px !important; font-size: 16px !important;
+  }
+  #senses .sense-route-step.route-right .sense-heading,
+  #senses .sense-route-step .sense-heading { flex-direction: row !important; }
+  #senses .sense-route-step.route-right .sense-heading > div,
+  #senses .sense-route-step .sense-heading > div { text-align: left !important; }
+  #senses .sense-route-step.route-right .sense-description,
+  #senses .sense-route-step .sense-description { text-align: left !important; margin-left: 0 !important; }
+  #senses .sense-route-illustration,
+  #senses .sense-route-step[data-route-step="3"] .sense-route-illustration,
+  #senses .sense-route-step[data-route-step="5"] .sense-route-illustration {
+    position: relative !important; display: block !important; width: 88px !important; height: 82px !important;
+    left: auto !important; right: auto !important; bottom: auto !important; transform: none !important;
+    margin: 8px 0 0 auto !important;
+  }
+}
+
+/* Completed five-riddle map remains visible as a permanent completed chapter */
+#challenges.is-complete .puzzle-route-map,
+#challenges.is-complete .puzzle-map-instruction,
+#challenges.is-complete .challenge-heading,
+#challenges.is-complete .challenge-progress,
+#challenges.is-complete .unlock-final { display: block !important; }
+#challenges.is-complete .puzzle-route-map { opacity: 1 !important; visibility: visible !important; }
+#challenges.is-complete .puzzle-route-detail { display: none !important; }
+#challenges.is-complete #riddleCipher { margin: 38px auto 0; animation: puzzleDetailIn .65s ease both; }
+#challenges.is-complete .puzzle-map-stop { cursor: default; }
+#challenges.is-complete .puzzle-map-stop .puzzle-map-copy small { letter-spacing: .16em; }
+
+
+/* RIDDLE NAVIGATION FIX — return to the persistent route after each answer */
+#challenges .puzzle-route-map { scroll-margin-top: 28px; }
+#challenges.is-complete .puzzle-route-map { display: block !important; opacity: 1 !important; visibility: visible !important; }
