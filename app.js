@@ -630,15 +630,19 @@
       const side = index % 2 === 0 ? "route-left" : "route-right";
       const stop = document.createElement("button");
       stop.type = "button";
-      stop.className = `puzzle-map-stop ${side} ${solved ? "is-solved" : ""}`;
+      const nextIndex = riddleState.solved.length;
+      const isActive = !solved && index === nextIndex;
+      const isLocked = !solved && !isActive;
+      stop.className = `puzzle-map-stop ${side} ${solved ? "is-solved" : ""} ${isActive ? "is-active" : ""} ${isLocked ? "is-locked" : ""}`;
       stop.dataset.routeOpen = id;
+      stop.disabled = isLocked || solved;
       stop.setAttribute("aria-expanded", "false");
       stop.innerHTML = `
-        <span class="puzzle-map-copy"><span class="puzzle-map-kicker">ЭТАП 0${index+1}</span><strong>${puzzleNames[id]}</strong><small>${solved ? "ЗАВЕРШЕНО ✓" : "ОТКРЫТЬ ИСПЫТАНИЕ ↗"}</small></span>
+        <span class="puzzle-map-copy"><span class="puzzle-map-kicker">ЭТАП 0${index+1}</span><strong>${puzzleNames[id]}</strong><small>${solved ? "ЗАВЕРШЕНО ✓" : isActive ? "ОТКРЫТЬ ИСПЫТАНИЕ ↗" : "СКОРО ОТКРОЕТСЯ"}</small></span>
         <span class="puzzle-map-point"><i>${String(index+1).padStart(2,"0")}</i><b>${puzzleIcons[id]}</b></span>
       `;
       stops.appendChild(stop);
-      if (entry?.node) {
+      if (entry?.node && !solved) {
         entry.node.dataset.routePuzzle = id;
         storage.appendChild(entry.node);
       }
@@ -668,6 +672,8 @@
       const trigger = event.target.closest("[data-route-open]");
       if (!trigger) return;
       const id = trigger.dataset.routeOpen;
+      const expectedId = RIDDLE_ORDER[riddleState.solved.length];
+      if (id !== expectedId || riddleState.solved.includes(id)) return;
       const puzzle = storage.querySelector(`[data-route-puzzle="${id}"]`);
       if (!puzzle) return;
       closeRoutePuzzle();
@@ -824,8 +830,22 @@
     riddleState.solved.push(id);
     saveRiddles();
 
+    // Перестраиваем маршрут: завершённое испытание исчезает,
+    // а следующая точка становится единственной доступной.
     renderSenses();
     toast(`Буква «${RIDDLE_LETTERS[id]}» найдена.`);
+
+    // Возвращаем пользователя к постоянной карте маршрута,
+    // чтобы следующий шаг был сразу виден без ручной прокрутки.
+    requestAnimationFrame(() => {
+      const route = document.querySelector("#challenges .puzzle-route-map");
+      if (route) {
+        route.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+          block: "center"
+        });
+      }
+    });
   }
 
   function checkTextAnswer(id) {

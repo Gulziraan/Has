@@ -9931,3 +9931,16 @@ html body #senses button.senses-begin span {
 @media (prefers-reduced-motion: reduce) {
   .puzzle-map-point, .puzzle-route-detail { transition: none !important; animation: none !important; }
 }
+
+
+/* Five-senses route: only the next unsolved stop is interactive. */
+#challenges .puzzle-map-stop.is-locked,
+#challenges .puzzle-map-stop:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+}
+#challenges .puzzle-map-stop.is-solved { cursor: default; }
+#challenges .puzzle-map-stop.is-active { opacity: 1; }
+#challenges .puzzle-map-stop.is-active .puzzle-map-point {
+  box-shadow: 0 0 0 5px rgba(120,171,196,.18);
+}
