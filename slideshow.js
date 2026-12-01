@@ -7,7 +7,17 @@
   const player = $("ourStoryPlayer");
   const stage = $("ourStoryStage");
   const image = $("ourStoryImage");
-  const video = $("ourStoryVideo");
+  let video = $("ourStoryVideo");
+  // Double-buffer video playback: prepare the next clip on a second element
+  // while the current clip keeps playing, then crossfade only after a frame exists.
+  let standbyVideo = document.createElement("video");
+  standbyVideo.className = video.className;
+  standbyVideo.playsInline = true;
+  standbyVideo.preload = "auto";
+  standbyVideo.muted = true;
+  standbyVideo.hidden = true;
+  standbyVideo.setAttribute("aria-hidden", "true");
+  video.parentElement.appendChild(standbyVideo);
   const finalCard = $("ourStoryFinal");
   const empty = $("ourStoryEmpty");
   const music = $("ourStoryMusic");
@@ -104,6 +114,7 @@
     clearTimer();
     playing = false;
     video.pause();
+    standbyVideo.pause();
     image.hidden = items.length === 0;
     finalCard.hidden = false;
     if (items.length) image.classList.add("is-visible");
@@ -126,11 +137,32 @@
     timer = window.setTimeout(() => showItem(index + 1), ms);
   }
 
+  // Prepare the following video in the inactive player while the current
+  // video is still moving. The next transition can then begin before the
+  // outgoing clip reaches its final frame.
+  function prepareNextVideo() {
+    const nextItem = items[(index + 1) % items.length];
+    if (!nextItem || nextItem.type !== "video" || !nextItem.src) return;
+    const target = standbyVideo;
+    if (target.dataset.preloadedSrc === nextItem.src && target.readyState >= 2) return;
+    target.pause();
+    target.removeAttribute("src");
+    target.removeAttribute("poster");
+    target.load();
+    target.dataset.preloadedSrc = nextItem.src;
+    target.preload = "auto";
+    target.muted = true;
+    target.playsInline = true;
+    target.src = nextItem.src;
+    target.load();
+  }
+
   async function showItem(nextIndex) {
     clearTimer();
     if (!items.length) {
       image.hidden = true;
       video.hidden = true;
+      standbyVideo.hidden = true;
       empty.hidden = false;
       updateControls();
       return;
@@ -141,31 +173,26 @@
     const token = ++transitionToken;
     const item = items[nextIndex];
 
-    // Prepare the next asset while the current slide is still visible.
-    // In particular, a video must have its first frame ready before we hide
-    // the outgoing slide; otherwise the viewer sees a blank stage.
+    // Photos are decoded before the switch. For video, the next clip is loaded
+    // into the inactive video element while the outgoing slide remains visible
+    // (and, if it is a video, continues playing).
     if (item.type === "image") await preloadImage(item.src);
-    else await preloadVideo(item.src);
     if (token !== transitionToken) return;
 
     const outgoing = !image.hidden && image.classList.contains("is-visible")
       ? image
       : (!video.hidden && video.classList.contains("is-visible") ? video : null);
+    const outgoingVideo = outgoing instanceof HTMLVideoElement ? outgoing : null;
 
-    // Keep the outgoing frame visible as a temporary overlay until the next
-    // asset is actually ready. Then crossfade both layers together (no blank gap).
+    // Preserve the exact outgoing frame as a temporary overlay during the fade.
     const stage = player.querySelector(".our-story-stage");
     let outgoingLayer = null;
     if (outgoing) {
       try {
-        if (outgoing === video && video.videoWidth && video.videoHeight) {
-          const canvas = document.createElement("canvas");
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-          outgoingLayer = document.createElement("img");
-          outgoingLayer.src = canvas.toDataURL("image/jpeg", 0.92);
-        } else if (outgoing === image && image.complete && image.naturalWidth) {
+        // Keep outgoing videos live during the crossfade. A canvas snapshot
+        // freezes the last decoded frame and makes the end of each clip look stuck.
+        // Still images can safely use a static transition layer.
+        if (!outgoingVideo && outgoing === image && image.complete && image.naturalWidth) {
           outgoingLayer = image.cloneNode(false);
           outgoingLayer.src = image.currentSrc || image.src;
         }
@@ -179,65 +206,105 @@
       }
     }
 
-    [image, video].forEach((el) => {
-      if (typeof el.getAnimations === "function") el.getAnimations().forEach((animation) => animation.cancel());
-      el.style.transition = "none";
-    });
-
-    if (token !== transitionToken) return;
     index = nextIndex;
     finalCard.hidden = true;
     empty.hidden = true;
-    image.classList.remove("is-visible");
-    video.classList.remove("is-visible");
-    image.style.opacity = "0";
-    video.style.opacity = "0";
-    stopCurrentVideo();
 
     let incoming;
+    let previousVideo = video;
     if (item.type === "video") {
-      // Keep the stage empty until the next video has a decoded frame. This prevents
-      // the browser from briefly painting the previous frame while the new source loads.
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-      video.poster = item.poster || "";
-      video.muted = !videoHasAudio;
-      video.src = item.src;
-      video.preload = "auto";
-      video.hidden = false;
-      image.hidden = true;
-      incoming = video;
+      incoming = standbyVideo;
+      const alreadyPrepared = incoming.dataset.preloadedSrc === item.src && incoming.readyState >= 2;
+      incoming.pause();
+      if (!alreadyPrepared) {
+        incoming.removeAttribute("src");
+        incoming.removeAttribute("poster");
+        incoming.load();
+        incoming.dataset.preloadedSrc = item.src;
+        incoming.preload = "auto";
+        incoming.src = item.src;
+      }
+      incoming.poster = item.poster || "";
+      incoming.muted = !videoHasAudio;
+      incoming.playsInline = true;
+      incoming.preload = "auto";
+      incoming.hidden = false;
+      incoming.style.opacity = "0";
+      incoming.classList.remove("is-visible");
+
       await new Promise((resolve) => {
-        if (video.readyState >= 2) return resolve();
-        const done = () => { video.removeEventListener("loadeddata", done); video.removeEventListener("error", done); resolve(); };
-        video.addEventListener("loadeddata", done, { once: true });
-        video.addEventListener("error", done, { once: true });
-        video.load();
+        if (incoming.readyState >= 2) return resolve();
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          incoming.removeEventListener("loadeddata", finish);
+          incoming.removeEventListener("canplay", finish);
+          incoming.removeEventListener("error", finish);
+          resolve();
+        };
+        incoming.addEventListener("loadeddata", finish, { once: true });
+        incoming.addEventListener("canplay", finish, { once: true });
+        incoming.addEventListener("error", finish, { once: true });
+        incoming.load();
       });
       if (token !== transitionToken) return;
+
+      // Start decoding/playback before the fade. The old slide remains visible
+      // until this new video has a usable frame, preventing a frozen blank gap.
       if (playing) {
-        try { await video.play(); } catch (_) { playing = false; updateControls(); }
+        try { await incoming.play(); } catch (_) { playing = false; updateControls(); }
       }
-      video.onended = () => { if (playing) showItem(index + 1); };
-      video.onerror = () => { if (playing) showItem(index + 1); };
+      if (token !== transitionToken) return;
+      let advanceStarted = false;
+      const activeVideo = incoming;
+      const advance = () => {
+        if (advanceStarted || !playing) return;
+        advanceStarted = true;
+        showItem(index + 1);
+      };
+      // Start the crossfade during the final second, not after the clip has
+      // ended. If loading is unexpectedly slow, the current clip keeps playing.
+      activeVideo.ontimeupdate = () => {
+        if (!playing || advanceStarted || !Number.isFinite(activeVideo.duration)) return;
+        const remaining = activeVideo.duration - activeVideo.currentTime;
+        if (remaining <= 0.9) advance();
+      };
+      activeVideo.onended = advance;
+      activeVideo.onerror = () => { if (playing) advance(); };
+
+      video = incoming;
+      standbyVideo = previousVideo;
+      image.hidden = true;
+      // Do not hide/pause the outgoing video yet: it must remain moving
+      // underneath the incoming clip until the crossfade has completed.
+      previousVideo.style.zIndex = "1";
+      incoming.style.zIndex = "2";
     } else {
-      // The next photo is already decoded; swap it immediately after the short fade-out.
+      incoming = image;
       image.src = item.src;
       image.alt = item.alt || `Наш момент ${index + 1}`;
       image.style.objectPosition = item.position || "center";
       image.hidden = false;
-      video.hidden = true;
-      incoming = image;
-      // `duration` is the complete slide slot, including the transition to the next photo.
-      // Start the next transition early so fade-out + fade-in fit inside this duration.
+      // When transitioning from video to photo, keep the video playing
+      // beneath the incoming photo until its fade-in finishes.
+      if (outgoingVideo) {
+        outgoingVideo.style.zIndex = "1";
+        image.style.zIndex = "2";
+      } else {
+        video.pause();
+        video.hidden = true;
+        image.style.zIndex = "";
+      }
       if (playing) scheduleNext(Math.max(0, (Number(item.duration) > 0 ? Number(item.duration) : 4500) - IMAGE_TRANSITION_MS));
       const nextItem = items[(nextIndex + 1) % items.length];
       if (nextItem?.type === "image") preloadImage(nextItem.src);
-      else if (nextItem?.type === "video") preloadVideo(nextItem.src);
     }
 
-    // Crossfade: the old frame stays on top while the new frame fades in.
+    [image, video, standbyVideo].forEach((el) => {
+      if (typeof el.getAnimations === "function") el.getAnimations().forEach((animation) => animation.cancel());
+    });
+
     incoming.style.opacity = "0";
     incoming.style.transform = "scale(1.012)";
     incoming.style.filter = "none";
@@ -267,6 +334,20 @@
       incoming.style.transform = "scale(1)";
       incoming.style.filter = "none";
       if (outgoingLayer) outgoingLayer.remove();
+      if (outgoingVideo && outgoingVideo !== incoming) {
+        outgoingVideo.pause();
+        outgoingVideo.removeAttribute("src");
+        outgoingVideo.removeAttribute("poster");
+        outgoingVideo.load();
+        delete outgoingVideo.dataset.preloadedSrc;
+        outgoingVideo.classList.remove("is-visible");
+        outgoingVideo.hidden = true;
+        outgoingVideo.style.zIndex = "";
+      }
+      incoming.style.zIndex = "";
+      if (item.type === "video" && playing && video === incoming) {
+        prepareNextVideo();
+      }
     } else if (outgoingLayer) outgoingLayer.remove();
     updateControls();
   }
@@ -322,6 +403,7 @@
     } else {
       clearTimer();
       video.pause();
+      standbyVideo.pause();
       music.pause();
     }
     updateControls();
@@ -330,17 +412,18 @@
   $("storyPrev").addEventListener("click", () => { playing = true; showItem(index - 1); });
   $("storyExit").addEventListener("click", () => {
     transitionToken += 1;
-    clearTimer(); playing = false; video.pause(); music.pause();
+    clearTimer(); playing = false; video.pause(); standbyVideo.pause(); music.pause();
     player.hidden = true; intro.hidden = false; finalCard.hidden = true;
     window.dispatchEvent(new CustomEvent("worthy:film-exit"));
     updateControls();
   });
   muteButton.addEventListener("click", () => { music.muted = !music.muted; updateControls(); });
   volume.addEventListener("input", () => { music.volume = Number(volume.value); if (music.volume > 0) music.muted = false; updateControls(); });
-  video.addEventListener("click", () => {
+  [video, standbyVideo].forEach((videoElement) => videoElement.addEventListener("click", () => {
     videoHasAudio = !videoHasAudio;
     video.muted = !videoHasAudio;
-  });
+    standbyVideo.muted = !videoHasAudio;
+  }));
   music.addEventListener("error", () => { musicAvailable = false; });
   music.addEventListener("canplay", () => { musicAvailable = true; });
 

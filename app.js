@@ -255,6 +255,14 @@
 
     const finalButton = $("#finalAccess");
     if (finalButton) finalButton.disabled = count !== 5;
+    const challenge = $("#challenges");
+    if (challenge) {
+      challenge.classList.toggle("is-complete", count === 5);
+      if (count === 5) {
+        const detail = $(".puzzle-route-detail", challenge);
+        if (detail) detail.hidden = true;
+      }
+    }
     if (count === 5) renderCipher();
   }
 
@@ -593,70 +601,89 @@
     challenge.className = "scene challenge-gallery";
     challenge.id = "challenges";
     if (riddleState.sensesOpened || riddleState.solved.length) challenge.classList.add("opened");
-    challenge.innerHTML = `<div class="challenge-heading"><p class="eyebrow">ГЛАВА II · ПЯТЬ ИСПЫТАНИЙ</p><h2>СОБЕРИ ПЯТЬ <em>БУКВ.</em></h2><p>Можно возвращаться к любому заданию. Твой прогресс сохранится.</p></div><div class="progress challenge-progress"><div><span>ТВОЯ ИСТОРИЯ</span><b id="progressCount">0 ИЗ 5 РАЗГАДАНО</b></div><div class="progress-track"><i id="progressFill"></i></div><div class="progress-numbers" id="progressSymbols"><span>01</span><span>02</span><span>03</span><span>04</span><span>05</span></div></div><div class="chapter-gallery puzzle-gallery puzzle-route">
-      <div class="chapter-gallery-top"><div><span class="eyebrow">ПЯТЬ ЗАДАНИЙ · ОДИН КОД</span><p class="gallery-count" data-gallery-count>01 / 05</p></div><div class="gallery-dots" data-gallery-dots></div></div>
-      <svg class="puzzle-route-line" viewBox="0 0 1000 2500" preserveAspectRatio="none" aria-hidden="true"><path d="M500 20 C570 100 570 260 500 390 C430 520 430 650 500 780 C570 910 570 1080 500 1210 C430 1340 430 1500 500 1630 C570 1760 570 1930 500 2060 C470 2160 500 2300 500 2480"/></svg>
-      <div class="chapter-slides" data-gallery-slides></div>
-      <div class="chapter-gallery-nav"><button type="button" data-gallery-prev disabled>← ПРЕДЫДУЩЕЕ</button><span data-gallery-label>ЗРЕНИЕ</span><button type="button" data-gallery-next>СЛЕДУЮЩЕЕ →</button></div>
-    </div><div class="unlock-final"><p class="eyebrow">КОГДА БУДУТ СОБРАНЫ ВСЕ ПЯТЬ БУКВ</p><h3>ОСТАЛОСЬ<br><em>КОЕ-ЧТО ЕЩЁ.</em></h3><button class="button button-light" id="finalAccess" ${riddleState.solved.length === 5 ? "" : "disabled"}>ПЕРЕЙТИ К ШИФРУ ↗</button></div></section>`;
+    challenge.innerHTML = `<div class="challenge-heading"><p class="eyebrow">ГЛАВА II · ПЯТЬ ИСПЫТАНИЙ</p><h2>СОБЕРИ ПЯТЬ <em>БУКВ.</em></h2><p>Пройди пять небольших испытаний, чтобы открыть следующую часть истории.</p></div><div class="progress challenge-progress"><div><span>ТВОЯ ИСТОРИЯ</span><b id="progressCount">0 ИЗ 5 РАЗГАДАНО</b></div><div class="progress-track"><i id="progressFill"></i></div><div class="progress-numbers" id="progressSymbols"><span>01</span><span>02</span><span>03</span><span>04</span><span>05</span></div></div><div class="unlock-final"><p class="eyebrow">КОГДА БУДУТ СОБРАНЫ ВСЕ ПЯТЬ БУКВ</p><h3>ОСТАЛОСЬ<br><em>КОЕ-ЧТО ЕЩЁ.</em></h3><button class="button button-light" id="finalAccess" ${riddleState.solved.length === 5 ? "" : "disabled"}>ПЕРЕЙТИ К ШИФРУ ↗</button></div></section>`;
     transition.after(challenge);
-    const puzzleSlides = challenge.querySelector("[data-gallery-slides]");
     const puzzleNames = {sight:"ЗРЕНИЕ",sound:"ЗВУК",taste:"ВКУС",touch:"ПРИКОСНОВЕНИЕ",scent:"ЗАПАХ"};
+    const puzzleIcons = {sight:"◉",sound:"∿",taste:"✧",touch:"♡",scent:"⋆"};
     const order = ["sight","sound","taste","touch","scent"];
+    const map = document.createElement("div");
+    map.className = "puzzle-route-map";
+    map.setAttribute("aria-label", "Карта пяти испытаний");
+    map.innerHTML = `
+      <svg class="puzzle-map-line" viewBox="0 0 1000 920" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M500 42 C650 92 670 170 500 218 C330 266 320 350 500 398 C680 446 680 530 500 578 C320 626 330 710 500 758 C620 792 610 842 500 878" />
+      </svg>
+      <div class="puzzle-map-stops"></div>
+    `;
+    const stops = map.querySelector(".puzzle-map-stops");
+    const storage = document.createElement("div");
+    storage.className = "puzzle-route-storage";
+    storage.hidden = true;
+    const detail = document.createElement("section");
+    detail.className = "puzzle-route-detail";
+    detail.hidden = true;
+    detail.innerHTML = `<div class="puzzle-route-detail-top"><span class="eyebrow">ТВОЁ ИСПЫТАНИЕ</span><button type="button" class="puzzle-route-close" aria-label="Закрыть задание">ЗАКРЫТЬ ×</button></div><div class="puzzle-route-detail-content"></div>`;
+
     order.forEach((id,index) => {
       const entry = puzzleNodes.find(x=>x.id===id);
-      const slide = document.createElement("div");
-      slide.className = `chapter-slide puzzle-slide puzzle-route-step ${index % 2 === 0 ? "route-left" : "route-right"}`;
-      slide.dataset.slide = String(index);
-      slide.dataset.puzzleStep = String(index + 1);
-      slide.innerHTML = `<span class="puzzle-route-number" aria-hidden="true">0${index+1}</span><div class="puzzle-slide-heading"><span>ИСПЫТАНИЕ 0${index+1} / 05</span><h3>${puzzleNames[id]}</h3><span class="puzzle-route-doodle" aria-hidden="true">${["✦","♡","✧","❀","⋆"][index]}</span></div>`;
-      if (entry) slide.appendChild(entry.node);
-      else slide.insertAdjacentHTML("beforeend", `<p>Материал этого задания не найден в исходном проекте.</p>`);
-      puzzleSlides.appendChild(slide);
+      const solved = riddleState.solved.includes(id);
+      const side = index % 2 === 0 ? "route-left" : "route-right";
+      const stop = document.createElement("button");
+      stop.type = "button";
+      stop.className = `puzzle-map-stop ${side} ${solved ? "is-solved" : ""}`;
+      stop.dataset.routeOpen = id;
+      stop.setAttribute("aria-expanded", "false");
+      stop.innerHTML = `
+        <span class="puzzle-map-copy"><span class="puzzle-map-kicker">ЭТАП 0${index+1}</span><strong>${puzzleNames[id]}</strong><small>${solved ? "ЗАВЕРШЕНО ✓" : "ОТКРЫТЬ ИСПЫТАНИЕ ↗"}</small></span>
+        <span class="puzzle-map-point"><i>${String(index+1).padStart(2,"0")}</i><b>${puzzleIcons[id]}</b></span>
+      `;
+      stops.appendChild(stop);
+      if (entry?.node) {
+        entry.node.dataset.routePuzzle = id;
+        storage.appendChild(entry.node);
+      }
     });
 
-    function activateGallery(g, index) {
-      const all = $$(".chapter-slide", g);
-      const safe = Math.max(0, Math.min(index, all.length - 1));
-      all.forEach((el,i)=>el.classList.toggle("is-active", i===safe));
-      if (g.dataset.routeReady === "true" && all[safe]) {
-        all[safe].scrollIntoView({behavior:"smooth", block:"center"});
-      }
-      const count = g.querySelector("[data-gallery-count]");
-      if (count) count.textContent = `${String(safe+1).padStart(2,"0")} / ${String(all.length).padStart(2,"0")}`;
-      const prev = g.querySelector("[data-gallery-prev]"); const next = g.querySelector("[data-gallery-next]");
-      if (prev) prev.disabled = safe===0; if (next) next.disabled = safe===all.length-1;
-      const labels = g.querySelector("[data-gallery-label]");
-      if (labels) labels.textContent = all[safe]?.querySelector(".sense-heading h3, .puzzle-slide-heading h3")?.textContent || "";
-      const dots = g.querySelector("[data-gallery-dots]");
-      if (dots) dots.innerHTML = all.map((_,i)=>`<button type="button" aria-label="Слайд ${i+1}" class="${i===safe?"active":""}" data-dot="${i}"></button>`).join("");
-      g.dataset.active = String(safe);
+    const mapIntro = challenge.querySelector(".challenge-heading");
+    mapIntro.insertAdjacentHTML("afterend", `<p class="puzzle-map-instruction">Выбери точку на маршруте. Каждое испытание откроет одну букву.</p>`);
+    const progressBar = challenge.querySelector(".challenge-progress");
+    if (progressBar) mapIntro.after(progressBar);
+    (progressBar || mapIntro).after(map);
+    map.after(detail);
+    detail.after(storage);
+
+    function closeRoutePuzzle() {
+      const current = detail.querySelector("[data-route-puzzle]");
+      if (current) storage.appendChild(current);
+      detail.hidden = true;
+      stops.querySelectorAll("[data-route-open]").forEach(button => {
+        button.setAttribute("aria-expanded", "false");
+        button.classList.remove("is-active");
+      });
     }
-    const puzzleGallery = challenge.querySelector(".puzzle-gallery");
-    // В режиме маршрута все пять испытаний остаются на странице одновременно.
-    activateGallery(puzzleGallery, priorPuzzleIndex);
-    puzzleGallery.dataset.routeReady = "true";
-    puzzleGallery.addEventListener("click", e=>{
-      const prev=e.target.closest("[data-gallery-prev]"); const next=e.target.closest("[data-gallery-next]"); const dot=e.target.closest("[data-dot]");
-      const current=Number(puzzleGallery.dataset.active||0);
-      if(prev) activateGallery(puzzleGallery,current-1);
-      if(next) activateGallery(puzzleGallery,current+1);
-      if(dot) activateGallery(puzzleGallery,Number(dot.dataset.dot));
+
+    challenge.addEventListener("click", event => {
+      const close = event.target.closest(".puzzle-route-close");
+      if (close) { closeRoutePuzzle(); return; }
+      const trigger = event.target.closest("[data-route-open]");
+      if (!trigger) return;
+      const id = trigger.dataset.routeOpen;
+      const puzzle = storage.querySelector(`[data-route-puzzle="${id}"]`);
+      if (!puzzle) return;
+      closeRoutePuzzle();
+      detail.querySelector(".puzzle-route-detail-content").appendChild(puzzle);
+      detail.hidden = false;
+      trigger.setAttribute("aria-expanded", "true");
+      trigger.classList.add("is-active");
+      detail.dataset.activePuzzle = id;
+      detail.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",block:"center"});
     });
-    let startX=0;
-    puzzleGallery.addEventListener("touchstart",e=>{startX=e.changedTouches[0].clientX},{passive:true});
-    puzzleGallery.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-startX; if(Math.abs(dx)>55) activateGallery(puzzleGallery,Number(puzzleGallery.dataset.active||0)+(dx<0?1:-1));},{passive:true});
-    if (window.__hasanGalleryKeyHandler) document.removeEventListener("keydown", window.__hasanGalleryKeyHandler);
-    window.__hasanGalleryKeyHandler = e=>{
-      if (!["ArrowLeft","ArrowRight"].includes(e.key)) return;
-      const active=document.activeElement;
-      if(active && /INPUT|TEXTAREA/.test(active.tagName)) return;
-      if (challenge.getBoundingClientRect().top < innerHeight && challenge.getBoundingClientRect().bottom > 0) {
-        activateGallery(puzzleGallery,Number(puzzleGallery.dataset.active||0)+(e.key==="ArrowRight"?1:-1));
-      }
-    };
-    document.addEventListener("keydown", window.__hasanGalleryKeyHandler);
-    $("#beginChallenges")?.addEventListener("click",()=>challenge.scrollIntoView({behavior:"smooth",block:"start"}));
+
+    function activateRoute() {
+      challenge.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",block:"start"});
+    }
+    $("#beginChallenges")?.addEventListener("click", activateRoute);
+
   }
 
   function formatAudioTime(seconds) {
