@@ -258,10 +258,17 @@
     const challenge = $("#challenges");
     if (challenge) {
       challenge.classList.toggle("is-complete", count === 5);
-      if (count === 5) {
-        const detail = $(".puzzle-route-detail", challenge);
-        if (detail) detail.hidden = true;
-      }
+      // Keep the five-stop route visible after the final answer; only close the active task.
+      const detail = $(".puzzle-route-detail", challenge);
+      if (count === 5 && detail) detail.hidden = true;
+      $$("[data-route-open]", challenge).forEach((stop, index) => {
+        const id = stop.dataset.routeOpen;
+        const solved = riddleState.solved.includes(id);
+        stop.classList.toggle("is-solved", solved);
+        const status = $(".puzzle-map-copy small", stop);
+        if (status) status.textContent = solved ? "ЗАВЕРШЕНО ✓" : "ОТКРЫТЬ ИСПЫТАНИЕ ↗";
+        stop.setAttribute("aria-label", `Этап ${index + 1}: ${stop.querySelector(".puzzle-map-copy strong")?.textContent || id}${solved ? ", завершено" : ""}`);
+      });
     }
     if (count === 5) renderCipher();
   }
@@ -561,28 +568,33 @@
         <h3>ПЯТЬ МОМЕНТОВ,<br><em>КОТОРЫЕ Я ЧУВСТВУЮ.</em></h3>
         <p>Каждое чувство хранит свою часть нашей истории.</p>
       </div>
-      <svg class="sense-route-line" viewBox="0 0 1000 2050" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M500 70 C570 110 570 250 500 330 C430 410 430 550 500 610 C570 670 570 850 500 960 C430 1070 430 1220 500 1330 C570 1440 570 1600 500 1740 C470 1810 500 1880 500 1990" />
-      </svg>
-      <div class="sense-route-track"></div>
+      <div class="sense-route-track" aria-label="Пять чувств — единый иллюстрированный путь">
+        <svg class="sense-route-line" viewBox="0 0 1000 1500" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M455 105 C250 145 205 205 240 285 C275 365 690 350 755 455 C820 560 330 575 245 690 C160 805 690 830 760 940 C830 1050 340 1080 245 1195 C150 1310 360 1370 455 1425" />
+        </svg>
+      </div>
     `;
     const track = gallery.querySelector(".sense-route-track");
     const puzzleNodes = [];
+    const routeArt = ["sense-bow.png", "sense-stars.png", "sense-heart-card.png", "sense-fawn.png", "sense-abc.png"];
+    const routeArtAlt = ["Винтажный бантик", "Две золотистые звезды", "Вышитая карта с сердцем", "Оленёнок со звёздами", "Деревянные кубики с буквами"];
     articles.forEach((article, index) => {
       const id = article.id.replace("chapter-", "");
       const puzzle = article.querySelector(id === "sight" ? "[data-spot-game]" : id === "taste" ? ".cafe-receipt" : ".riddle-panel");
       if (puzzle) { puzzleNodes.push({id, node:puzzle}); puzzle.remove(); }
-      // Сохраняем весь авторский контент чувства внутри редакционного маршрута.
-      // Загадочные задания извлекаются отдельно выше и остаются в своём блоке испытаний.
-      // Поэтому фотографии, аудио и интерактивные материалы остаются частью композиции.
+      // На маршруте пяти чувств оставляем только номер, тему, название,
+      // символ и авторский текст. Фото/аудио/вложения не входят в эту композицию.
+      article.querySelector(".sense-content")?.remove();
+      article.querySelector(".sense-heading .sense-tagline")?.remove();
       article.classList.add("sense-route-step", index % 2 === 0 ? "route-left" : "route-right");
       article.dataset.routeStep = String(index + 1);
-      const doodles = ["✦", "☁", "♡", "✧", "⋆"];
-      const doodle = document.createElement("span");
-      doodle.className = "sense-route-doodle";
-      doodle.setAttribute("aria-hidden", "true");
-      doodle.textContent = doodles[index] || "✦";
-      article.appendChild(doodle);
+      const illustration = document.createElement("img");
+      illustration.className = "sense-route-illustration";
+      illustration.src = `illustrations/${routeArt[index]}`;
+      illustration.alt = routeArtAlt[index] || "Декоративная иллюстрация";
+      illustration.loading = "eager";
+      illustration.decoding = "async";
+      article.appendChild(illustration);
       track.appendChild(article);
     });
     list.before(gallery);
