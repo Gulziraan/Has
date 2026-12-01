@@ -478,17 +478,24 @@
 
       if (s.kind === "letter") {
         content = `
-          <div class="touch-experience" data-touch-experience>
-            <div class="touch-art-stage" data-touch-surface role="button" tabindex="0" aria-label="Нажми и удерживай отпечаток пальца">
-              <div class="touch-art-kicker">ОДНО ПРИКОСНОВЕНИЕ</div>
-              <div class="fingerprint-pair"><div class="fingerprint-print print-left">${fingerprintSvg('left')}</div><div class="fingerprint-print print-right">${fingerprintSvg('right')}</div></div>
-              <div class="touch-art-instruction">Прикоснись к отпечатку и немного задержи палец.</div>
-              <div class="touch-art-hint">Иногда даже самое маленькое прикосновение может оставить большое чувство.</div>
-              <div class="touch-progress"><i></i></div>
-              <div class="touch-reveal-copy" hidden><p>Помню наше первое свидание и то случайное прикосновение. Возможно, для тебя это был совсем обычный момент, но я до сих пор помню, какое приятное волнение тогда почувствовала.</p><p>И сейчас мне нравится мысль, что из таких маленьких моментов постепенно складывается что-то настолько большое и важное для меня.</p></div>
+          <section class="riddle-panel touch-photo-panel ${solved ? "is-solved" : ""}" data-riddle="touch">
+            <div class="riddle-panel-top"><span class="riddle-index">МАЛЕНЬКОЕ ИСПЫТАНИЕ</span><span class="riddle-status">${solved ? "ВЫБРАНО ✓" : "ВЫБЕРИ ФОТОГРАФИЮ"}</span></div>
+            <p class="eyebrow">Можно я кое-что спрошу? 🙊</p>
+            <p class="riddle-intro">Из всех твоих объятий, прикосновений и маленьких привычек у меня есть одно особенно любимое место. Как думаешь, какое?</p>
+            <div class="touch-collage-wrap" data-touch-collage>
+              <img class="touch-collage-image" src="assets/images/touch-collage.jpg" alt="Коллаж из шести фотографий с моментами прикосновений" loading="eager" decoding="async">
+              <svg class="touch-collage-map" viewBox="0 0 1536 1024" preserveAspectRatio="none" role="group" aria-label="Выбери одну из шести фотографий">
+                <polygon points="32,0 590,0 600,265 92,530" data-touch-choice="top-left" tabindex="0" role="button" aria-label="Верхняя левая фотография"></polygon>
+                <polygon points="520,0 1025,0 1020,530 515,480" data-touch-choice="top-middle" tabindex="0" role="button" aria-label="Верхняя центральная фотография"></polygon>
+                <polygon points="1000,0 1536,0 1536,500 1020,550" data-touch-choice="top-right" tabindex="0" role="button" aria-label="Верхняя правая фотография"></polygon>
+                <polygon points="70,500 570,480 560,970 100,980" data-touch-choice="bottom-left" tabindex="0" role="button" aria-label="Нижняя левая фотография"></polygon>
+                <polygon points="550,500 1080,500 1060,1024 520,1024" data-touch-choice="bottom-middle" tabindex="0" role="button" aria-label="Нижняя центральная фотография"></polygon>
+                <polygon points="1050,500 1480,480 1536,1024 1080,1024" data-touch-choice="bottom-right" tabindex="0" role="button" aria-label="Нижняя правая фотография"></polygon>
+              </svg>
             </div>
-          </div>
-`;
+            <p class="touch-collage-feedback riddle-feedback ${solved ? "is-correct" : ""}" data-touch-feedback aria-live="polite">${solved ? "Дааа, именно там. Теперь ты знаешь ещё один мой маленький секрет ❤️" : "Выбери фотографию и нажми «Проверить»."}</p>
+            ${solved ? `<div class="earned-letter"><span>ТВОЯ БУКВА</span><strong>${RIDDLE_LETTERS.touch}</strong></div>` : `<button class="riddle-submit touch-collage-submit" type="button" data-touch-verify disabled>Проверить</button>`}
+          </section>`;
       }
 
       if (s.id === "scent") {
@@ -533,7 +540,7 @@
         <article class="sense-chapter sense-${s.id}" id="chapter-${s.id}">
           <div class="sense-number">${s.number}</div><div class="sense-main">
             <div class="sense-heading"><div><p class="eyebrow">${s.theme}</p><h3>${s.name}</h3>${s.tagline ? `<p class="sense-tagline">${s.tagline}</p>` : ""}</div><span class="sense-symbol">${s.symbol}</span></div>
-            <p class="sense-description" ${s.description && !["sound", "scent"].includes(s.id) ? "" : "hidden"}>${s.description}</p><div class="sense-content">${content}</div>
+            <p class="sense-description" ${s.description ? "" : "hidden"}>${s.description}</p><div class="sense-content">${content}</div>
             ${tasteReceipt}${standardRiddle}
           </div>
         </article>`;
@@ -632,7 +639,7 @@
     const detail = document.createElement("section");
     detail.className = "puzzle-route-detail";
     detail.hidden = true;
-    detail.innerHTML = `<div class="puzzle-route-detail-top"><span class="eyebrow">ТВОЁ ИСПЫТАНИЕ</span><button type="button" class="puzzle-route-close" aria-label="Закрыть задание">ЗАКРЫТЬ ×</button></div><div class="puzzle-route-detail-content"></div>`;
+    detail.innerHTML = `<div class="puzzle-route-detail-top"><span class="eyebrow">ТВОЁ ИСПЫТАНИЕ</span><button type="button" class="puzzle-route-close" aria-label="Свернуть задание">СВЕРНУТЬ ↑</button></div><div class="puzzle-route-detail-content"></div>`;
 
     order.forEach((id,index) => {
       const entry = puzzleNodes.find(x=>x.id===id);
@@ -743,37 +750,54 @@
   }
 
   function setupTouchScene() {
-    const surface = $("[data-touch-surface]");
-    if (!surface) return;
-    let timer = null;
-    let started = 0;
-    let completed = false;
-    const progress = $(".touch-progress i", surface);
-    const cancel = () => { if (timer) clearTimeout(timer); timer = null; if (!completed) surface.classList.remove("is-charging"); };
-    const finish = () => {
-      if (completed) return;
-      completed = true;
-      surface.classList.remove("is-charging"); surface.classList.add("is-awakening");
-      if (navigator.vibrate) { try { navigator.vibrate(35); } catch (_) {} }
-      window.setTimeout(() => surface.classList.add("is-joined"), 250);
-      window.setTimeout(() => {
-        surface.classList.add("is-complete");
-        const copy = $(".touch-reveal-copy", surface); if (copy) copy.hidden = false;
-        const instruction = $(".touch-art-instruction", surface); if (instruction) instruction.textContent = "ДВА ПРИКОСНОВЕНИЯ. ОДНО ОБЩЕЕ ЧУВСТВО.";
-      }, 2350);
+    const stage = $("[data-touch-collage]");
+    if (!stage) return;
+    const panel = stage.closest('[data-riddle="touch"]');
+    const feedback = $("[data-touch-feedback]", panel);
+    const verify = $("[data-touch-verify]", panel);
+    const solved = riddleState.solved.includes("touch");
+    let selected = solved ? "bottom-right" : "";
+    const choices = $$("[data-touch-choice]", stage);
+    const selectChoice = polygon => {
+      if (!polygon) return;
+      selected = polygon.dataset.touchChoice;
+      choices.forEach(item => item.classList.toggle("is-selected", item === polygon));
+      if (verify) verify.disabled = false;
+      if (!solved && feedback) {
+        feedback.textContent = "Выбор сделан. Если хочешь, можешь выбрать другую фотографию.";
+        feedback.className = "touch-collage-feedback riddle-feedback";
+      }
     };
-    const start = event => {
-      if (completed || event.button > 0) return;
-      started = Date.now(); surface.classList.add("is-charging");
-      if (progress) progress.style.transform = "scaleX(0)";
-      timer = window.setTimeout(finish, 1150);
-    };
-    surface.addEventListener("pointerdown", start);
-    surface.addEventListener("pointerup", cancel);
-    surface.addEventListener("pointercancel", cancel);
-    surface.addEventListener("pointerleave", cancel);
-    surface.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); start({button:0}); timer = window.setTimeout(finish, 1150); } });
-    surface.addEventListener("contextmenu", event => event.preventDefault());
+    choices.forEach(polygon => {
+      polygon.addEventListener("click", () => selectChoice(polygon));
+      polygon.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectChoice(polygon);
+        }
+      });
+    });
+    if (solved) {
+      const correct = choices.find(item => item.dataset.touchChoice === "bottom-right");
+      if (correct) correct.classList.add("is-selected", "is-correct");
+      return;
+    }
+    verify?.addEventListener("click", () => {
+      if (!selected) return;
+      if (selected !== "bottom-right") {
+        if (feedback) {
+          feedback.textContent = "Не угадал 🙊 Попробуй ещё";
+          feedback.className = "touch-collage-feedback riddle-feedback is-wrong";
+        }
+        return;
+      }
+      choices.forEach(item => item.classList.toggle("is-correct", item.dataset.touchChoice === "bottom-right"));
+      if (feedback) {
+        feedback.textContent = "Дааа, именно там. Теперь ты знаешь ещё один мой маленький секрет ❤️";
+        feedback.className = "touch-collage-feedback riddle-feedback is-correct";
+      }
+      solveRiddle("touch");
+    });
   }
 
   function setupScentScene() {
