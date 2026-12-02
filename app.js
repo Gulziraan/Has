@@ -1267,36 +1267,45 @@
     // Preload the landed portrait as soon as this scene initializes, not at impact.
     // This keeps the photo ready before the hammer arrives and avoids a gray/dim frame
     // while a slow second network request is in progress.
-    function preloadPortrait(src, maxAttempts = 3) {
+    function preloadPortrait(src, maxAttempts = 8) {
       return new Promise(resolve => {
         let attempt = 0;
-        const delays = [0, 500, 1200];
+        const delays = [0, 350, 700, 1200, 1800, 2600, 3600, 5000];
+        let settled = false;
+        const finish = image => {
+          if (settled) return;
+          settled = true;
+          resolve(image);
+        };
         const tryLoad = () => {
           attempt += 1;
           const image = new Image();
           image.decoding = "async";
           image.onload = async () => {
             try { if (image.decode) await image.decode(); } catch (_) {}
-            resolve(image);
+            if (image.naturalWidth > 0) finish(image);
+            else retry();
           };
-          image.onerror = () => {
+          const retry = () => {
             if (attempt >= maxAttempts) {
               console.error("Could not preload Hasan's updated portrait:", src);
-              resolve(null);
+              finish(null);
               return;
             }
             window.setTimeout(tryLoad, delays[Math.min(attempt, delays.length - 1)]);
           };
-          // Reuse the exact asset URL so the browser cache can serve the image later.
-          image.src = src;
+          image.onerror = retry;
+          // First request uses the canonical path; later attempts bypass a possibly stale failed cache entry.
+          image.src = attempt === 1 ? src : `${src}${src.includes("?") ? "&" : "?"}retry=${attempt}`;
           if (image.complete && image.naturalWidth > 0) {
-            Promise.resolve(image.decode?.()).catch(() => {}).finally(() => resolve(image));
+            Promise.resolve(image.decode?.()).catch(() => {}).finally(() => finish(image));
           }
         };
         tryLoad();
       });
     }
     const landedPortraitPromise = preloadPortrait(landedPortraitSrc);
+    let landedPortraitReady = null;
 
     const highlights = $("#creatorHighlights");
     if (styleImage) {
@@ -1522,20 +1531,13 @@
       if (caption) caption.textContent = "МЬЁЛЬНИР ПРИЗЕМЛИЛСЯ";
       if (stylePerson) {
         stylePerson.classList.add("mjolnir-landed");
-        if (styleImage) {
-          landedPortraitPromise.then(loadedImage => {
-            // If the asset cannot be loaded, leave the original portrait fully visible.
-            // Never fade it down to a gray placeholder while waiting for the network.
-            if (!loadedImage) {
-              styleImage.classList.remove("portrait-changing");
-              styleImage.classList.add("portrait-landed");
-              return;
-            }
-            styleImage.src = loadedImage.currentSrc || loadedImage.src;
-            styleImage.alt = "Хасан в образе Тора с Мьёльниром";
-            styleImage.classList.remove("portrait-changing");
-            styleImage.classList.add("portrait-landed");
-          });
+        if (styleImage && landedPortraitReady) {
+          // The landed portrait has already loaded and decoded before the flight starts.
+          // Swap only after readiness, so the old portrait never flashes gray or blank.
+          styleImage.src = landedPortraitReady.currentSrc || landedPortraitReady.src;
+          styleImage.alt = "Хасан в образе Тора с Мьёльниром";
+          styleImage.classList.remove("portrait-changing");
+          styleImage.classList.add("portrait-landed");
         }
         const spark = document.createElement("span");
         spark.className = "mjolnir-hand-spark";
@@ -1552,6 +1554,16 @@
     async function beginFlight({ saveProgress = false } = {}) {
       if (transitioning) return;
       transitioning = true;
+      if (caption) caption.textContent = "ПОРТРЕТ ГОТОВИТСЯ К ПОЯВЛЕНИЮ";
+      // Do not launch the hammer until the final image is actually available and decoded.
+      // This makes the portrait swap part of the guaranteed landing sequence, not a background request.
+      landedPortraitReady = await landedPortraitPromise;
+      if (!landedPortraitReady || !landedPortraitReady.naturalWidth) {
+        transitioning = false;
+        if (caption) caption.textContent = "НЕ УДАЛОСЬ ЗАГРУЗИТЬ ПОРТРЕТ · ПОПРОБУЙ ЕЩЁ РАЗ";
+        toast("Фото пока не загрузилось. Проверь подключение и попробуй ещё раз ❤️");
+        return;
+      }
       completed = true;
       if (saveProgress) persistHammerCompletion();
       if (instruction) instruction.hidden = true;

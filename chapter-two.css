@@ -8670,6 +8670,16 @@ html body #style .style-next .text-link span {
   font: 400 clamp(34px, 4vw, 52px)/1 var(--serif, Georgia), Georgia, serif;
   opacity: .9;
 }
+#senses .sense-route-step .sense-main {
+  position: relative;
+  z-index: 2;
+  /* Mask the decorative route stroke wherever it passes behind text. */
+  background: var(--edition-milk, #f8f3e8);
+  padding: 5px 10px 7px;
+  margin: -5px -10px -7px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
 #senses .sense-route-step .sense-description {
   max-width: 590px;
   margin: 0 0 24px !important;
